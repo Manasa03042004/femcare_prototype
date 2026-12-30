@@ -592,8 +592,20 @@
 
 
         .yes-no input {
-
-            display: none;
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            opacity: 0;
+        }
+        .yes-no input:focus-visible + .choice {
+            outline: 2px solid #714a7f;
+            outline-offset: 2px;
+        }
+        .field-error {
+            color: #a12c45;
+            display: block;
+            margin-top: 6px;
+            font-size: 11px;
         }
 
 
@@ -1129,6 +1141,11 @@
      BASIC PROFILE
 ===================================================== -->
 
+{% if assessment_error %}
+<div class="screening-helper" role="alert" style="color:#a12c45;border:1px solid #e4a9b6;padding:12px;border-radius:12px">
+    {{ assessment_error }}
+</div>
+{% endif %}
 <section class="section" style="margin-top:23px;">
 
     <div class="section-header">
@@ -1151,7 +1168,7 @@
             <span class="help">Enter your age in years. Example: 22</span>
             <input
                 type="number"
-                name="basic_age"
+                name="basic_age" value="{{ submitted.get('basic_age', '') }}"
                 class="input"
                 min="13"
                 max="100"
@@ -1165,7 +1182,7 @@
             <span class="help">Enter height in centimetres. Example: 165</span>
             <input
                 type="number"
-                name="height_cm"
+                name="height_cm" value="{{ submitted.get('height_cm', '') }}"
                 class="input"
                 min="100"
                 max="250"
@@ -1180,7 +1197,7 @@
             <span class="help">Enter your current weight in kg. Example: 60</span>
             <input
                 type="number"
-                name="basic_weight"
+                name="basic_weight" value="{{ submitted.get('basic_weight', '') }}"
                 id="basicWeight"
                 class="input"
                 min="25"
@@ -1210,7 +1227,7 @@
             <span class="help">Average number of days between periods. Example: 28</span>
             <input
                 type="number"
-                name="basic_cycle_length"
+                name="basic_cycle_length" value="{{ submitted.get('basic_cycle_length', '') }}"
                 class="input"
                 min="15"
                 max="90"
@@ -1253,7 +1270,7 @@
     <div class="screening-grid">
 
         <label class="screening-choice">
-            <input type="checkbox" name="screening_pcos" value="1" data-screening="pcos">
+            <input type="checkbox" name="screening_pcos" value="1" data-screening="pcos" {% if submitted.get("screening_pcos") == "1" %}checked{% endif %}>
             <span class="screening-card">
                 <span class="screening-emoji">🌸</span>
                 <span>
@@ -1264,7 +1281,7 @@
         </label>
 
         <label class="screening-choice">
-            <input type="checkbox" name="screening_diabetes" value="1" data-screening="diabetes">
+            <input type="checkbox" name="screening_diabetes" value="1" data-screening="diabetes" {% if submitted.get("screening_diabetes") == "1" %}checked{% endif %}>
             <span class="screening-card">
                 <span class="screening-emoji">🩸</span>
                 <span>
@@ -1275,7 +1292,7 @@
         </label>
 
         <label class="screening-choice">
-            <input type="checkbox" name="screening_anemia" value="1" data-screening="anemia">
+            <input type="checkbox" name="screening_anemia" value="1" data-screening="anemia" {% if submitted.get("screening_anemia") == "1" %}checked{% endif %}>
             <span class="screening-card">
                 <span class="screening-emoji">❤️</span>
                 <span>
@@ -1286,7 +1303,7 @@
         </label>
 
         <label class="screening-choice">
-            <input type="checkbox" name="screening_thyroid" value="1" data-screening="thyroid">
+            <input type="checkbox" name="screening_thyroid" value="1" data-screening="thyroid" {% if submitted.get("screening_thyroid") == "1" %}checked{% endif %}>
             <span class="screening-card">
                 <span class="screening-emoji">🦋</span>
                 <span>
@@ -1297,7 +1314,7 @@
         </label>
 
         <label class="screening-choice">
-            <input type="checkbox" name="screening_endometriosis" value="1" data-screening="endometriosis">
+            <input type="checkbox" name="screening_endometriosis" value="1" data-screening="endometriosis" {% if submitted.get("screening_endometriosis") == "1" %}checked{% endif %}>
             <span class="screening-card">
                 <span class="screening-emoji">🌺</span>
                 <span>
@@ -1316,7 +1333,7 @@
 
     <div style="margin-top:18px;padding:16px 18px;border-radius:18px;background:#f6fbf3;border:1px solid #dcebd8;">
         <label style="display:flex;align-items:flex-start;gap:12px;cursor:pointer;">
-            <input type="checkbox" name="sattvic_enabled" value="1" style="margin-top:4px;">
+            <input type="checkbox" name="sattvic_enabled" value="1" {% if submitted.get("sattvic_enabled") == "1" %}checked{% endif %} style="margin-top:4px;">
             <span style="flex:1;">
                 <strong style="color:#4f7048;font-size:12px;">🌿 Start Sattvic Wellness & Weight Management</strong>
                 <span style="display:block;margin-top:5px;color:#817681;font-size:9px;line-height:1.6;">
@@ -1480,9 +1497,9 @@
             <label>High Blood Sugar History</label>
             <span class="help">Have you ever been told that your blood sugar was higher than normal?</span>
             <div class="yes-no">
-                <input type="radio" name="diabetes_high_glucose" value="0" id="diabetesGlucoseNo" required>
+                <input type="radio" name="diabetes_high_glucose" value="0" id="diabetesGlucoseNo" required {% if submitted.get("diabetes_high_glucose") == "0" %}checked{% endif %}>
                 <label class="choice" for="diabetesGlucoseNo">No</label>
-                <input type="radio" name="diabetes_high_glucose" value="1" id="diabetesGlucoseYes">
+                <input type="radio" name="diabetes_high_glucose" value="1" id="diabetesGlucoseYes" {% if submitted.get("diabetes_high_glucose") == "1" %}checked{% endif %}>
                 <label class="choice" for="diabetesGlucoseYes">Yes</label>
             </div>
         </div>
@@ -1493,9 +1510,9 @@
             <label>High Blood Pressure History</label>
             <span class="help">Have you ever been told that you have high blood pressure?</span>
             <div class="yes-no">
-                <input type="radio" name="diabetes_high_bp" value="0" id="diabetesBpNo" required>
+                <input type="radio" name="diabetes_high_bp" value="0" id="diabetesBpNo" required {% if submitted.get("diabetes_high_bp") == "0" %}checked{% endif %}>
                 <label class="choice" for="diabetesBpNo">No</label>
-                <input type="radio" name="diabetes_high_bp" value="1" id="diabetesBpYes">
+                <input type="radio" name="diabetes_high_bp" value="1" id="diabetesBpYes" {% if submitted.get("diabetes_high_bp") == "1" %}checked{% endif %}>
                 <label class="choice" for="diabetesBpYes">Yes</label>
             </div>
         </div>
@@ -1506,9 +1523,9 @@
             <label>High Insulin History</label>
             <span class="help">Have you ever been told that your insulin level was high?</span>
             <div class="yes-no">
-                <input type="radio" name="diabetes_high_insulin" value="0" id="diabetesInsulinNo" required>
+                <input type="radio" name="diabetes_high_insulin" value="0" id="diabetesInsulinNo" required {% if submitted.get("diabetes_high_insulin") == "0" %}checked{% endif %}>
                 <label class="choice" for="diabetesInsulinNo">No</label>
-                <input type="radio" name="diabetes_high_insulin" value="1" id="diabetesInsulinYes">
+                <input type="radio" name="diabetes_high_insulin" value="1" id="diabetesInsulinYes" {% if submitted.get("diabetes_high_insulin") == "1" %}checked{% endif %}>
                 <label class="choice" for="diabetesInsulinYes">Yes</label>
             </div>
         </div>
@@ -1519,9 +1536,9 @@
             <label>Pregnancy History</label>
             <span class="help">Have you had one or more pregnancies?</span>
             <div class="yes-no">
-                <input type="radio" name="diabetes_pregnancy_history" value="0" id="diabetesPregnancyNo" required>
+                <input type="radio" name="diabetes_pregnancy_history" value="0" id="diabetesPregnancyNo" required {% if submitted.get("diabetes_pregnancy_history") == "0" %}checked{% endif %}>
                 <label class="choice" for="diabetesPregnancyNo">No</label>
-                <input type="radio" name="diabetes_pregnancy_history" value="1" id="diabetesPregnancyYes">
+                <input type="radio" name="diabetes_pregnancy_history" value="1" id="diabetesPregnancyYes" {% if submitted.get("diabetes_pregnancy_history") == "1" %}checked{% endif %}>
                 <label class="choice" for="diabetesPregnancyYes">Yes</label>
             </div>
         </div>
@@ -1645,7 +1662,7 @@
                     value="0"
                     id="hairGrowthNo"
                     required
-                >
+                 {% if submitted.get("hair_growth") == "0" %}checked{% endif %}>
 
                 <label
                     class="choice"
@@ -1660,7 +1677,7 @@
                     name="hair_growth"
                     value="1"
                     id="hairGrowthYes"
-                >
+                 {% if submitted.get("hair_growth") == "1" %}checked{% endif %}>
 
                 <label
                     class="choice"
@@ -1698,7 +1715,7 @@
                     value="0"
                     id="skinDarkeningNo"
                     required
-                >
+                 {% if submitted.get("skin_darkening") == "0" %}checked{% endif %}>
 
                 <label
                     class="choice"
@@ -1713,7 +1730,7 @@
                     name="skin_darkening"
                     value="1"
                     id="skinDarkeningYes"
-                >
+                 {% if submitted.get("skin_darkening") == "1" %}checked{% endif %}>
 
                 <label
                     class="choice"
@@ -1751,7 +1768,7 @@
                     value="0"
                     id="weightGainNo"
                     required
-                >
+                 {% if submitted.get("weight_gain") == "0" %}checked{% endif %}>
 
                 <label
                     class="choice"
@@ -1766,7 +1783,7 @@
                     name="weight_gain"
                     value="1"
                     id="weightGainYes"
-                >
+                 {% if submitted.get("weight_gain") == "1" %}checked{% endif %}>
 
                 <label
                     class="choice"
@@ -1838,7 +1855,7 @@
 
             <input
                 type="number"
-                name="hemoglobin"
+                name="hemoglobin" value="{{ submitted.get('hemoglobin', '') }}"
                 class="input"
                 step="0.1"
                 min="0"
@@ -1872,7 +1889,7 @@
                     value="0"
                     id="fatigueNo"
                     required
-                >
+                 {% if submitted.get("fatigue") == "0" %}checked{% endif %}>
 
                 <label
                     class="choice"
@@ -1887,7 +1904,7 @@
                     name="fatigue"
                     value="1"
                     id="fatigueYes"
-                >
+                 {% if submitted.get("fatigue") == "1" %}checked{% endif %}>
 
                 <label
                     class="choice"
@@ -1925,7 +1942,7 @@
                     value="0"
                     id="dizzinessNo"
                     required
-                >
+                 {% if submitted.get("dizziness") == "0" %}checked{% endif %}>
 
                 <label
                     class="choice"
@@ -1940,7 +1957,7 @@
                     name="dizziness"
                     value="1"
                     id="dizzinessYes"
-                >
+                 {% if submitted.get("dizziness") == "1" %}checked{% endif %}>
 
                 <label
                     class="choice"
@@ -1978,7 +1995,7 @@
                     value="0"
                     id="paleSkinNo"
                     required
-                >
+                 {% if submitted.get("pale_skin") == "0" %}checked{% endif %}>
 
                 <label
                     class="choice"
@@ -1993,7 +2010,7 @@
                     name="pale_skin"
                     value="1"
                     id="paleSkinYes"
-                >
+                 {% if submitted.get("pale_skin") == "1" %}checked{% endif %}>
 
                 <label
                     class="choice"
@@ -2099,7 +2116,7 @@
                     value="0"
                     id="thyroidFatigueNo"
                     required
-                >
+                 {% if submitted.get("thyroid_fatigue") == "0" %}checked{% endif %}>
 
                 <label
                     class="choice"
@@ -2114,7 +2131,7 @@
                     name="thyroid_fatigue"
                     value="1"
                     id="thyroidFatigueYes"
-                >
+                 {% if submitted.get("thyroid_fatigue") == "1" %}checked{% endif %}>
 
                 <label
                     class="choice"
@@ -2152,7 +2169,7 @@
                     value="0"
                     id="hairLossNo"
                     required
-                >
+                 {% if submitted.get("hair_loss") == "0" %}checked{% endif %}>
 
                 <label
                     class="choice"
@@ -2167,7 +2184,7 @@
                     name="hair_loss"
                     value="1"
                     id="hairLossYes"
-                >
+                 {% if submitted.get("hair_loss") == "1" %}checked{% endif %}>
 
                 <label
                     class="choice"
@@ -2205,7 +2222,7 @@
                     value="0"
                     id="moodSwingsNo"
                     required
-                >
+                 {% if submitted.get("mood_swings") == "0" %}checked{% endif %}>
 
                 <label
                     class="choice"
@@ -2220,7 +2237,7 @@
                     name="mood_swings"
                     value="1"
                     id="moodSwingsYes"
-                >
+                 {% if submitted.get("mood_swings") == "1" %}checked{% endif %}>
 
                 <label
                     class="choice"
@@ -2258,9 +2275,9 @@
             <label>{{ label }}</label>
             <span class="help">Did you experience this in the past month?</span>
             <div class="yes-no">
-                <input type="radio" name="{{ field }}" value="0" id="{{ field }}_no" required>
+                <input type="radio" name="{{ field }}" value="0" id="{{ field }}_no" required {% if submitted.get(field) == "0" %}checked{% endif %}>
                 <label class="choice" for="{{ field }}_no">No</label>
-                <input type="radio" name="{{ field }}" value="1" id="{{ field }}_yes">
+                <input type="radio" name="{{ field }}" value="1" id="{{ field }}_yes" {% if submitted.get(field) == "1" %}checked{% endif %}>
                 <label class="choice" for="{{ field }}_yes">Yes</label>
             </div>
         </div>
@@ -2273,6 +2290,7 @@
 ========================= -->
 
 <div class="submit-area">
+    <p id="assessmentSubmitError" role="alert" hidden style="color:#a12c45;margin:10px 0"></p>
 
 
     <button
@@ -2450,9 +2468,18 @@ document.addEventListener("DOMContentLoaded", function () {
     // Calculate BMI immediately and whenever height/weight changes.
     updateBMI();
 
-    // Initial state: all disease sections are hidden.
-    Object.keys(sections).forEach(function (type) {
-        setSectionState(type, false);
+    // Restore the actual selected modules on validation rerenders and browser Back.
+    function syncScreenings() {
+        screeningInputs.forEach(function(input) {
+            setSectionState(input.dataset.screening, input.checked);
+        });
+    }
+    syncScreenings();
+    window.addEventListener("pageshow", function() {
+        syncScreenings();
+        const button = form.querySelector('[type="submit"]');
+        button.disabled = false;
+        button.textContent = "✨ Get My Health Insights";
     });
 
     // Allergy "none" logic.
@@ -2486,40 +2513,78 @@ document.addEventListener("DOMContentLoaded", function () {
 
     });
 
+    // Native required-radio validation can silently block clicks when radios
+    // are visually hidden. Validate explicitly and show an actionable message.
+    form.noValidate = true;
+    const submitError = document.getElementById("assessmentSubmitError");
+
+    function showError(message, control) {
+        submitError.textContent = message;
+        submitError.hidden = false;
+        if (control) {
+            const field = control.closest(".field");
+            const anchor = field || control;
+            if (field) {
+                const note = document.createElement("span");
+                note.className = "field-error";
+                note.setAttribute("role", "alert");
+                note.textContent = message;
+                field.appendChild(note);
+            }
+            anchor.scrollIntoView({behavior:"smooth", block:"center"});
+            if (control.type !== "radio") control.focus({preventScroll: true});
+        } else {
+            const screeningBox = document.querySelector(".screening-box");
+            const note = document.createElement("span");
+            note.className = "field-error";
+            note.setAttribute("role", "alert");
+            note.textContent = message;
+            screeningBox.prepend(note);
+            screeningBox.scrollIntoView({behavior:"smooth",block:"center"});
+        }
+    }
+
     form.addEventListener("submit", function (event) {
-
-        const selected =
-            Array.from(screeningInputs)
-                .some(function (input) {
-                    return input.checked;
-                });
-
-        if (!selected) {
-
+        submitError.hidden = true;
+        form.querySelectorAll(".field-error").forEach(function(note){note.remove();});
+        syncScreenings();
+        if (!Array.from(screeningInputs).some(function(input){return input.checked;})) {
             event.preventDefault();
-
-            alert(
-                "Please select at least one health area to check."
-            );
-
-            document
-                .querySelector(".screening-box")
-                .scrollIntoView({
-                    behavior: "smooth",
-                    block: "center"
-                });
-
+            showError("Please select at least one health area to check.");
             return;
         }
 
-        Object.keys(sections).forEach(function (type) {
-
-            if (!sections[type].classList.contains("is-hidden")) {
-                syncSharedFields(sections[type]);
-            }
-
+        const invalid = Array.from(form.elements).find(function(control) {
+            return control.willValidate && !control.validity.valid;
         });
+        if (invalid) {
+            event.preventDefault();
+            const field = invalid.closest(".field");
+            const label = field && field.querySelector("label");
+            const title = label ? label.textContent.trim() : invalid.name;
+            showError(title + ": " + (invalid.type === "radio" ? "Please choose Yes or No." : invalid.validationMessage), invalid);
+            return;
+        }
 
+        const endoSelected = Array.from(screeningInputs).some(function(input){
+            return input.dataset.screening === "endometriosis" && input.checked;
+        });
+        if (endoSelected && Number(basicAge.value) < 18) {
+            event.preventDefault();
+            showError("Endometriosis screening is for adults aged 18 or above. Deselect that screening to continue.", basicAge);
+            return;
+        }
+
+        const hb = form.querySelector('[name="hemoglobin"]');
+        if (hb && !hb.disabled && Number(hb.value) <= 0) {
+            event.preventDefault();
+            showError("Anemia: enter a positive hemoglobin measurement.", hb);
+            return;
+        }
+
+        const submitButton = form.querySelector('[type="submit"]');
+        submitButton.disabled = true;
+        submitButton.textContent = "Generating health insights…";
     });
 
 });

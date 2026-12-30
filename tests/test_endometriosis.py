@@ -85,10 +85,32 @@ class EndometriosisTests(unittest.TestCase):
         saved = self.row("health_predictions")["endometriosis_percentage"]
         invalid = dict(self.endo)
         invalid.pop(FEATURE_NAMES[0])
-        self.assertEqual(self.client.post("/predict", data={**self.basic, **invalid}).status_code, 302)
-        self.assertEqual(self.client.post("/predict", data={**self.basic, **self.endo, FEATURE_NAMES[0]: "2"}).status_code, 302)
-        self.assertEqual(self.client.post("/predict", data={**self.basic, **self.endo, "basic_age": "17"}).status_code, 302)
+        invalid_result = self.client.post("/predict", data={**self.basic, **invalid})
+        self.assertEqual(invalid_result.status_code, 400)
+        self.assertIn(b"please select Yes or No for Menstrual pain", invalid_result.data)
+        self.assertIn(b'name="basic_weight" value="56"', invalid_result.data)
+        self.assertIn(b'name="screening_endometriosis" value="1" data-screening="endometriosis" checked', invalid_result.data)
+        self.assertEqual(self.client.post("/predict", data={**self.basic, **self.endo, FEATURE_NAMES[0]: "2"}).status_code, 400)
+        self.assertEqual(self.client.post("/predict", data={**self.basic, **self.endo, "basic_age": "17"}).status_code, 400)
         self.assertEqual(self.row("health_predictions")["endometriosis_percentage"], saved)
+
+    def test_decimal_weight_and_all_five_results(self):
+        # HTML permits decimal kg; verify both the primary and thyroid model paths.
+        for value in ("55.5", "55.0"):
+            result = self.client.post("/predict", data={
+                **self.basic, **self.original, **self.endo,
+                "basic_weight": value, "thyroid_weight": value,
+                "basic_age": "25.0", "basic_cycle_length": "28.0",
+            })
+            self.assertEqual(result.status_code, 200)
+            self.assertIn(b"Health Risk Summary", result.data)
+            self.assertIn(b"Go to Health Dashboard", result.data)
+            self.assertEqual(self.row("health_profiles")["weight"], float(value))
+            self.assertEqual(self.row("health_profiles")["thyroid_weight"], float(value))
+            self.assertEqual(self.client.get("/dashboard").status_code, 200)
+        invalid_result = self.client.post("/predict", data={**self.basic, **self.endo,"basic_weight":"nan"})
+        self.assertEqual(invalid_result.status_code, 400)
+        self.assertIn(b"Weight must be between", invalid_result.data)
 
     def test_migration_preserves_existing_row(self):
         with femcare.get_db() as conn:

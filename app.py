@@ -1,5 +1,6 @@
 from flask import Flask, render_template, request, redirect, url_for, session, flash, jsonify
 import os
+import math
 import joblib
 import numpy as np
 import pandas as pd
@@ -856,12 +857,8 @@ def logout():
 # HEALTH ASSESSMENT
 # =========================================================
 
-@app.route("/health-assessment")
-@login_required
-def health_assessment():
-
-    # The assessment can also be reopened by existing users
-    # so they can update their profile or choose different screenings.
+def render_health_assessment(submitted=None, error=None):
+    """On validation errors keep the answers in this response, not cookies."""
     conn = get_db()
     saved = conn.execute(
         "SELECT diet_preference, allergies, food_dislikes FROM health_profiles WHERE user_id=?",
@@ -870,13 +867,33 @@ def health_assessment():
     conn.close()
     saved = dict(saved) if saved else {}
     allergy_terms = _normalise_tokens(saved.get("allergies"))
+    preference = saved.get("diet_preference") or "Vegetarian"
+    dislikes = saved.get("food_dislikes") or ""
+    custom_allergies = ", ".join(sorted(allergy_terms - set(ALLERGY_GROUPS)))
+    if submitted is not None:
+        preference = submitted.get("diet_preference", "Vegetarian")
+        dislikes = submitted.get("food_dislikes", "")
+        allergy_terms = _normalise_tokens(", ".join(submitted.getlist("allergies")))
+        custom_allergies = submitted.get("allergy_other", "")
     return render_template(
         "index.html", endometriosis_features=ENDO_FEATURES,
-        diet_preference=saved.get("diet_preference") or "Vegetarian",
-        food_dislikes=saved.get("food_dislikes") or "",
+        diet_preference=preference,
+        food_dislikes=dislikes,
         selected_allergies=allergy_terms.intersection(ALLERGY_GROUPS),
-        allergy_other=", ".join(sorted(allergy_terms - set(ALLERGY_GROUPS))),
+        allergy_other=custom_allergies,
+        submitted=submitted or {},
+        assessment_error=error,
     )
+
+
+@app.route("/health-assessment")
+@login_required
+def health_assessment():
+    return render_health_assessment()
+
+
+def assessment_error(message):
+    return render_health_assessment(request.form, message), 400
 
 
 # =========================================================
@@ -900,34 +917,38 @@ def predict():
 
     if not any((screening_diabetes, screening_pcos, screening_anemia,
                 screening_thyroid, screening_endometriosis)):
-        flash("Please select at least one health screening.")
-        return redirect(url_for("health_assessment"))
+        return assessment_error("Please select at least one health screening.")
 
     try:
-        age = int(request.form["basic_age"])
+        age_value = float(request.form["basic_age"])
+        cycle_value = float(request.form["basic_cycle_length"])
+        if not age_value.is_integer() or not cycle_value.is_integer():
+            return assessment_error("Enter age and average menstrual cycle as whole numbers.")
+        age = int(age_value)
+        cycle_length = int(cycle_value)
         height_cm = float(request.form["height_cm"])
-        weight = int(request.form["basic_weight"])
-        cycle_length = int(request.form["basic_cycle_length"])
+        weight = float(request.form["basic_weight"])
 
         if age < 13 or age > 100:
-            raise ValueError("Invalid age")
+            return assessment_error("Age must be between 13 and 100 years.")
 
         if screening_endometriosis:
             if age < 18:
-                flash("The endometriosis research model was trained on adults only. Please deselect that option to continue with other screenings.")
-                return redirect(url_for("health_assessment"))
-            endometriosis_answers = {name: int(request.form[name]) for name in ENDO_NAMES}
-            if any(value not in (0, 1) for value in endometriosis_answers.values()):
-                raise ValueError("Invalid endometriosis screening values")
+                return assessment_error("Endometriosis screening is for adults aged 18 or above. Deselect it to continue with other screenings.")
+            for name, label, _ in ENDO_FEATURES:
+                value = request.form.get(name)
+                if value not in ("0", "1"):
+                    return assessment_error(f"Endometriosis: please select Yes or No for {label}.")
+                endometriosis_answers[name] = int(value)
 
-        if height_cm < 100 or height_cm > 250:
-            raise ValueError("Invalid height")
+        if not math.isfinite(height_cm) or not 100 <= height_cm <= 250:
+            return assessment_error("Height must be between 100 and 250 cm.")
 
-        if weight < 25 or weight > 300:
-            raise ValueError("Invalid weight")
+        if not math.isfinite(weight) or not 25 <= weight <= 300:
+            return assessment_error("Weight must be between 25 and 300 kg.")
 
-        if cycle_length < 15 or cycle_length > 90:
-            raise ValueError("Invalid cycle length")
+        if not 15 <= cycle_length <= 90:
+            return assessment_error("Average menstrual cycle must be between 15 and 90 days.")
 
         # BMI is calculated from height and weight and stored automatically.
         bmi = round(
@@ -961,7 +982,8 @@ def predict():
         dizziness = int(request.form.get("dizziness", 0))
         pale_skin = int(request.form.get("pale_skin", 0))
 
-        thyroid_weight = int(request.form.get("thyroid_weight", 0))
+        # Same decimal weight as About You; do not parse a duplicate UI field.
+        thyroid_weight = weight if screening_thyroid else 0.0
         thyroid_fatigue = int(request.form.get("thyroid_fatigue", 0))
         hair_loss = int(request.form.get("hair_loss", 0))
         mood_swings = int(request.form.get("mood_swings", 0))
@@ -972,7 +994,7 @@ def predict():
         ).strip() or "Vegetarian"
 
         if diet_preference not in DIET_PREFERENCES:
-            raise ValueError("Invalid dietary preference")
+            return assessment_error("Please select one of the listed dietary preferences.")
 
         # 'None' never overrides a selected known allergy. Normalize multiple
         # custom names individually, including legacy comma-separated entries.
@@ -1000,8 +1022,8 @@ def predict():
                     raise ValueError("Invalid diabetes screening values")
 
         if screening_anemia:
-            if hemoglobin <= 0:
-                raise ValueError("Invalid hemoglobin")
+            if not math.isfinite(hemoglobin) or hemoglobin <= 0:
+                return assessment_error("Anemia: enter a positive hemoglobin measurement, such as 11.5.")
 
         if screening_thyroid:
             if thyroid_fatigue not in (0, 1) or hair_loss not in (0, 1) or mood_swings not in (0, 1):
@@ -1011,11 +1033,8 @@ def predict():
             if hair_growth not in (0, 1) or skin_darkening not in (0, 1) or weight_gain not in (0, 1):
                 raise ValueError("Invalid PCOS screening values")
 
-    except (KeyError, ValueError, ZeroDivisionError):
-
-        flash("Please enter valid values in the required fields.")
-
-        return redirect(url_for("health_assessment"))
+    except (KeyError, ValueError, TypeError, ZeroDivisionError):
+        return assessment_error("Please check each number and answer all required questions. Your previous answers are preserved.")
 
     # -----------------------------------------------------
     # RUN ONLY THE SCREENINGS CHOSEN BY THE USER
@@ -3178,7 +3197,9 @@ def profile():
         try:
 
             age = int(age)
-            weight = int(weight)
+            weight = float(weight)
+            if not math.isfinite(weight) or not 25 <= weight <= 300:
+                raise ValueError("Invalid weight")
             bmi = float(bmi)
             cycle_length = int(cycle_length)
 
