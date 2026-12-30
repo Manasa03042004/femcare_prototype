@@ -1,0 +1,2503 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>FemCare AI - Health Assessment</title>
+
+
+    <link
+        rel="preconnect"
+        href="https://fonts.googleapis.com"
+    >
+
+    <link
+        rel="preconnect"
+        href="https://fonts.googleapis.com"
+        crossorigin
+    >
+
+    <link
+        href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap"
+        rel="stylesheet"
+    >
+
+
+    <style>
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+
+        body {
+
+            min-height: 100vh;
+
+            font-family: "DM Sans", sans-serif;
+
+            color: #3b3440;
+
+            background:
+                radial-gradient(
+                    circle at 5% 5%,
+                    #f0e5ff 0%,
+                    transparent 28%
+                ),
+                radial-gradient(
+                    circle at 95% 8%,
+                    #ffe5ef 0%,
+                    transparent 28%
+                ),
+                #fcfafc;
+        }
+
+
+        .page {
+
+            width: min(100% - 32px, 940px);
+
+            margin: auto;
+        }
+
+
+        /* =========================
+           NAVBAR
+        ========================= */
+
+        .navbar {
+
+            padding: 18px 0;
+        }
+
+
+        .nav-inner {
+
+            display: flex;
+
+            align-items: center;
+
+            justify-content: space-between;
+        }
+
+
+        .brand {
+
+            display: flex;
+
+            align-items: center;
+
+            gap: 9px;
+
+            color: #7047a4;
+
+            font-size: 19px;
+
+            font-weight: 700;
+        }
+
+
+        .brand-icon {
+
+            width: 36px;
+
+            height: 36px;
+
+            display: flex;
+
+            align-items: center;
+
+            justify-content: center;
+
+            border-radius: 12px;
+
+            background:
+                linear-gradient(
+                    135deg,
+                    #eadcff,
+                    #f9dce9
+                );
+
+            font-size: 18px;
+        }
+
+
+        .back-button {
+
+            padding: 8px 14px;
+
+            border-radius: 18px;
+
+            background: #ffffff;
+
+            border: 1px solid #e7dfe8;
+
+            color: #776c7d;
+
+            font-size: 10px;
+
+            font-weight: 600;
+
+            text-decoration: none;
+        }
+
+
+        .back-button:hover {
+
+            color: #7047a4;
+
+            background: #faf6fc;
+        }
+
+
+
+        /* =========================
+           HERO
+        ========================= */
+
+        .hero {
+
+            position: relative;
+
+            overflow: hidden;
+
+            display: flex;
+
+            align-items: center;
+
+            justify-content: space-between;
+
+            min-height: 190px;
+
+            padding: 30px 35px;
+
+            margin-top: 10px;
+
+            border-radius: 27px;
+
+            background:
+                linear-gradient(
+                    120deg,
+                    #f3eaff,
+                    #fff0f6 55%,
+                    #fff8e9
+                );
+
+            border: 1px solid #eee4ee;
+
+            box-shadow:
+                0 12px 35px
+                rgba(90,65,100,0.06);
+        }
+
+
+        .hero-content {
+
+            position: relative;
+
+            z-index: 2;
+
+            max-width: 600px;
+        }
+
+
+        .hero-tag {
+
+            display: inline-flex;
+
+            align-items: center;
+
+            gap: 5px;
+
+            padding: 6px 10px;
+
+            border-radius: 15px;
+
+            background: rgba(255,255,255,0.75);
+
+            color: #866a98;
+
+            font-size: 9px;
+
+            font-weight: 700;
+
+            margin-bottom: 9px;
+        }
+
+
+        .hero h1 {
+
+            font-family:
+                "Playfair Display",
+                serif;
+
+            font-size: 34px;
+
+            line-height: 1.15;
+
+            color: #3e3345;
+        }
+
+
+        .hero h1 span {
+
+            color: #a35c92;
+        }
+
+
+        .hero p {
+
+            margin-top: 8px;
+
+            color: #8e838f;
+
+            font-size: 11px;
+
+            line-height: 1.65;
+
+            max-width: 530px;
+        }
+
+
+        .hero-icon {
+
+            position: relative;
+
+            z-index: 2;
+
+            width: 120px;
+
+            height: 120px;
+
+            display: flex;
+
+            align-items: center;
+
+            justify-content: center;
+
+            border-radius: 50%;
+
+            background: rgba(255,255,255,0.72);
+
+            box-shadow:
+                0 10px 30px
+                rgba(110,80,110,0.07);
+
+            font-size: 57px;
+        }
+
+
+        .hero-decoration {
+
+            position: absolute;
+
+            font-size: 70px;
+
+            opacity: 0.1;
+        }
+
+
+        .decoration-one {
+
+            right: 190px;
+
+            top: -20px;
+
+            transform: rotate(20deg);
+        }
+
+
+        .decoration-two {
+
+            right: 25px;
+
+            bottom: -30px;
+
+            transform: rotate(-15deg);
+        }
+
+
+
+        /* =========================
+           NOTE
+        ========================= */
+
+        .note {
+
+            display: flex;
+
+            gap: 10px;
+
+            align-items: flex-start;
+
+            margin-top: 18px;
+
+            padding: 13px 16px;
+
+            border-radius: 15px;
+
+            background: #fffaf0;
+
+            border: 1px solid #f2e7d1;
+
+            color: #806e54;
+
+            font-size: 9px;
+
+            line-height: 1.6;
+        }
+
+
+        .note-icon {
+
+            font-size: 15px;
+
+            flex-shrink: 0;
+        }
+
+
+        .note strong {
+
+            color: #66553d;
+        }
+
+
+
+        /* =========================
+           SECTION
+        ========================= */
+
+        .section {
+
+            margin-top: 23px;
+
+            padding: 23px;
+
+            border-radius: 22px;
+
+            background: #ffffff;
+
+            border: 1px solid #eee7ed;
+
+            box-shadow:
+                0 8px 25px
+                rgba(70,55,70,0.045);
+        }
+
+
+        .section-header {
+
+            display: flex;
+
+            align-items: center;
+
+            gap: 12px;
+
+            margin-bottom: 19px;
+        }
+
+
+        .section-icon {
+
+            width: 44px;
+
+            height: 44px;
+
+            display: flex;
+
+            align-items: center;
+
+            justify-content: center;
+
+            border-radius: 14px;
+
+            font-size: 22px;
+        }
+
+
+        .diabetes .section-icon {
+
+            background: #f0e9ff;
+        }
+
+
+        .pcos .section-icon {
+
+            background: #ffe9f0;
+        }
+
+
+        .anemia .section-icon {
+
+            background: #fff0e4;
+        }
+
+
+        .thyroid .section-icon {
+
+            background: #e8f5f2;
+        }
+
+
+        .section-header h2 {
+
+            font-family:
+                "Playfair Display",
+                serif;
+
+            font-size: 21px;
+
+            color: #403541;
+        }
+
+
+        .section-header p {
+
+            margin-top: 3px;
+
+            color: #958b96;
+
+            font-size: 9px;
+        }
+
+
+
+        /* =========================
+           FORM GRID
+        ========================= */
+
+        .form-grid {
+
+            display: grid;
+
+            grid-template-columns:
+                repeat(2, 1fr);
+
+            gap: 15px;
+        }
+
+
+        .field {
+
+            padding: 13px;
+
+            border-radius: 15px;
+
+            background: #fcfafc;
+
+            border: 1px solid #f0e9ef;
+        }
+
+
+        .field label {
+
+            display: block;
+
+            color: #514653;
+
+            font-size: 10px;
+
+            font-weight: 700;
+        }
+
+
+        .help {
+
+            display: block;
+
+            margin-top: 4px;
+
+            color: #998f99;
+
+            font-size: 8px;
+
+            line-height: 1.5;
+        }
+
+
+        .input {
+
+            width: 100%;
+
+            height: 36px;
+
+            margin-top: 9px;
+
+            padding: 0 10px;
+
+            border-radius: 10px;
+
+            border: 1px solid #e6dfe7;
+
+            background: #ffffff;
+
+            color: #403641;
+
+            font-family: inherit;
+
+            font-size: 10px;
+
+            outline: none;
+
+            transition: 0.2s;
+        }
+
+
+        .input:focus {
+
+            border-color: #b995c7;
+
+            box-shadow:
+                0 0 0 3px
+                rgba(185,149,199,0.1);
+        }
+
+
+        .input::placeholder {
+
+            color: #b0a7b1;
+        }
+
+
+        .input[readonly] {
+
+            background: #f6f2f7;
+
+            color: #7e7181;
+        }
+
+
+
+        /* =========================
+           YES / NO
+        ========================= */
+
+        .yes-no {
+
+            display: flex;
+
+            gap: 7px;
+
+            margin-top: 9px;
+        }
+
+
+        .yes-no input {
+
+            display: none;
+        }
+
+
+        .choice {
+
+            flex: 1;
+
+            padding: 8px;
+
+            text-align: center;
+
+            border-radius: 10px;
+
+            background: #ffffff;
+
+            border: 1px solid #e7dfe7;
+
+            color: #807582;
+
+            font-size: 9px;
+
+            font-weight: 600;
+
+            cursor: pointer;
+
+            transition: 0.2s;
+        }
+
+
+        .choice:hover {
+
+            background: #faf6fc;
+
+            border-color: #cdb8d5;
+        }
+
+
+        .yes-no input:checked + .choice {
+
+            background: #f3e8f7;
+
+            border-color: #b98ac6;
+
+            color: #714a7f;
+        }
+
+
+        /* =========================
+           PROGRESSIVE SCREENING
+        ========================= */
+
+        .screening-box {
+
+            margin-top: 23px;
+
+            padding: 23px;
+
+            border-radius: 22px;
+
+            background:
+                linear-gradient(
+                    135deg,
+                    #f8f1ff,
+                    #fff5f8
+                );
+
+            border: 1px solid #eadff0;
+
+            box-shadow:
+                0 8px 25px
+                rgba(70,55,70,0.045);
+        }
+
+
+        .screening-grid {
+
+            display: grid;
+
+            grid-template-columns:
+                repeat(2, 1fr);
+
+            gap: 11px;
+
+            margin-top: 15px;
+        }
+
+
+        .screening-choice {
+
+            position: relative;
+
+            display: block;
+
+            cursor: pointer;
+        }
+
+
+        .screening-choice input {
+
+            position: absolute;
+
+            opacity: 0;
+
+            pointer-events: none;
+        }
+
+
+        .screening-card {
+
+            display: flex;
+
+            align-items: center;
+
+            gap: 11px;
+
+            min-height: 62px;
+
+            padding: 12px 14px;
+
+            border-radius: 15px;
+
+            background: rgba(255,255,255,0.86);
+
+            border: 1px solid #e8dfea;
+
+            transition: 0.2s ease;
+        }
+
+
+        .screening-card:hover {
+
+            transform: translateY(-1px);
+
+            border-color: #cbb3d5;
+        }
+
+
+        .screening-choice input:checked + .screening-card {
+
+            background: #f4eafb;
+
+            border-color: #b78ac5;
+
+            box-shadow:
+                0 5px 16px
+                rgba(125,78,145,0.10);
+        }
+
+
+        .screening-emoji {
+
+            width: 38px;
+
+            height: 38px;
+
+            display: flex;
+
+            align-items: center;
+
+            justify-content: center;
+
+            border-radius: 12px;
+
+            background: #fff;
+
+            font-size: 19px;
+
+            flex-shrink: 0;
+        }
+
+
+        .screening-card strong {
+
+            display: block;
+
+            color: #514653;
+
+            font-size: 10px;
+        }
+
+
+        .screening-card span {
+
+            display: block;
+
+            margin-top: 3px;
+
+            color: #998f99;
+
+            font-size: 8px;
+
+            line-height: 1.4;
+        }
+
+
+        .screening-helper {
+
+            margin-top: 11px;
+
+            color: #8f8193;
+
+            font-size: 8px;
+
+            line-height: 1.5;
+        }
+
+
+        .screening-section {
+
+            transition:
+                opacity 0.25s ease,
+                transform 0.25s ease;
+        }
+
+
+        .screening-section.is-hidden {
+
+            display: none;
+        }
+
+
+        .required-note {
+
+            color: #9a6b8c;
+
+            font-size: 8px;
+
+            font-weight: 600;
+        }
+
+
+
+        /* =========================
+           SUBMIT
+        ========================= */
+
+        .submit-area {
+
+            text-align: center;
+
+            margin: 25px 0 12px;
+        }
+
+
+        .predict-button {
+
+            border: none;
+
+            height: 45px;
+
+            padding: 0 27px;
+
+            border-radius: 15px;
+
+            background:
+                linear-gradient(
+                    135deg,
+                    #7951a7,
+                    #a45f94
+                );
+
+            color: #ffffff;
+
+            font-family: inherit;
+
+            font-size: 10px;
+
+            font-weight: 700;
+
+            cursor: pointer;
+
+            box-shadow:
+                0 9px 22px
+                rgba(121,81,167,0.18);
+
+            transition: 0.2s;
+        }
+
+
+        .predict-button:hover {
+
+            transform: translateY(-2px);
+
+            box-shadow:
+                0 12px 27px
+                rgba(121,81,167,0.25);
+        }
+
+
+        .submit-text {
+
+            margin-top: 8px;
+
+            color: #a097a1;
+
+            font-size: 8px;
+        }
+
+
+
+        /* =========================
+           FOOTER
+        ========================= */
+
+        footer {
+
+            text-align: center;
+
+            padding: 20px 0 35px;
+
+            color: #a098a2;
+
+            font-size: 9px;
+
+            line-height: 1.7;
+        }
+
+
+        footer strong {
+
+            color: #89699b;
+        }
+
+
+
+        /* =========================
+           MOBILE
+        ========================= */
+
+        @media (max-width: 650px) {
+
+            .page {
+
+                width: calc(100% - 22px);
+            }
+
+
+            .hero {
+
+                padding: 25px;
+            }
+
+
+            .hero h1 {
+
+                font-size: 28px;
+            }
+
+
+            .hero-icon {
+
+                width: 95px;
+
+                height: 95px;
+
+                font-size: 45px;
+            }
+
+
+            .form-grid {
+
+                grid-template-columns: 1fr;
+            }
+
+        }
+
+
+        @media (max-width: 450px) {
+
+            .hero-icon {
+
+                display: none;
+            }
+
+
+            .section {
+
+                padding: 17px;
+            }
+
+        }
+
+    </style>
+
+</head>
+
+
+<body>
+
+
+<!-- =========================
+     NAVBAR
+========================= -->
+
+<nav class="navbar">
+
+    <div class="page nav-inner">
+
+
+        <a
+            href="{{ url_for('dashboard') }}"
+            class="brand"
+        >
+
+            <span class="brand-icon">
+                🌸
+            </span>
+
+            FemCare AI
+
+        </a>
+
+
+        <a
+            href="{{ url_for('dashboard') }}"
+            class="back-button"
+        >
+
+            ← Dashboard
+
+        </a>
+
+
+    </div>
+
+</nav>
+
+
+
+<main class="page">
+
+
+<!-- =========================
+     HERO
+========================= -->
+
+<section class="hero">
+
+
+    <div class="hero-content">
+
+
+        <div class="hero-tag">
+
+            🌷
+
+            Your health, your story
+
+        </div>
+
+
+        <h1>
+
+            Let's understand your
+            <span>wellness.</span>
+
+        </h1>
+
+
+        <p>
+
+            Share a few health details with us.
+            Your information helps FemCare AI provide
+            personalized health-risk insights.
+
+        </p>
+
+
+    </div>
+
+
+    <div class="hero-icon">
+
+        🌸
+
+    </div>
+
+
+    <div class="hero-decoration decoration-one">
+        ✨
+    </div>
+
+
+    <div class="hero-decoration decoration-two">
+        🌿
+    </div>
+
+
+</section>
+
+
+
+<!-- =========================
+     NOTE
+========================= -->
+
+<div class="note">
+
+
+    <div class="note-icon">
+        💡
+    </div>
+
+
+    <div>
+
+        <strong>
+            How to enter values
+        </strong>
+
+        <br>
+
+        Enter numerical values according to the examples shown.
+        For Yes/No questions, simply select <strong>Yes</strong>
+        or <strong>No</strong>. You don't need to enter 0 or 1 manually.
+
+    </div>
+
+
+</div>
+
+
+
+<form
+    action="/predict"
+    method="post"
+    id="healthForm"
+>
+
+
+
+<!-- =====================================================
+     BASIC PROFILE
+===================================================== -->
+
+<section class="section" style="margin-top:23px;">
+
+    <div class="section-header">
+
+        <div class="section-icon" style="background:#f0e9ff;">
+            👤
+        </div>
+
+        <div>
+            <h2>About You</h2>
+            <p>Only the basic information we need to personalize your wellness journey.</p>
+        </div>
+
+    </div>
+
+    <div class="form-grid">
+
+        <div class="field">
+            <label>Age</label>
+            <span class="help">Enter your age in years. Example: 22</span>
+            <input
+                type="number"
+                name="basic_age"
+                class="input"
+                min="13"
+                max="100"
+                placeholder="e.g. 22"
+                required
+            >
+        </div>
+
+        <div class="field">
+            <label>Height</label>
+            <span class="help">Enter height in centimetres. Example: 165</span>
+            <input
+                type="number"
+                name="height_cm"
+                class="input"
+                min="100"
+                max="250"
+                step="0.1"
+                placeholder="e.g. 165"
+                required
+            >
+        </div>
+
+        <div class="field">
+            <label>Weight</label>
+            <span class="help">Enter your current weight in kg. Example: 60</span>
+            <input
+                type="number"
+                name="basic_weight"
+                id="basicWeight"
+                class="input"
+                min="25"
+                max="300"
+                step="0.1"
+                placeholder="e.g. 60"
+                required
+            >
+        </div>
+
+        <div class="field">
+            <label>BMI</label>
+            <span class="help">Automatically calculated from your height and weight.</span>
+            <input
+                type="number"
+                name="bmi"
+                id="basicBMI"
+                class="input"
+                step="0.1"
+                readonly
+                placeholder="Enter height and weight"
+            >
+        </div>
+
+        <div class="field">
+            <label>Average Menstrual Cycle</label>
+            <span class="help">Average number of days between periods. Example: 28</span>
+            <input
+                type="number"
+                name="basic_cycle_length"
+                class="input"
+                min="15"
+                max="90"
+                placeholder="e.g. 28"
+                required
+            >
+        </div>
+
+    </div>
+
+    <div class="screening-helper">
+        🌷 These basic details are enough to start. Disease-specific questions will appear only for the health areas you choose below.
+    </div>
+
+</section>
+
+
+<!-- =====================================================
+     HEALTH SCREENING CHOICES
+===================================================== -->
+
+<section class="screening-box">
+
+    <div class="section-header" style="margin-bottom:0;">
+
+        <div class="section-icon" style="background:#fff0f6;">
+            🩺
+        </div>
+
+        <div>
+            <h2>What would you like to check?</h2>
+            <p>Choose only the health areas you want FemCare AI to screen.</p>
+        </div>
+
+    </div>
+
+    <div class="screening-grid">
+
+        <label class="screening-choice">
+            <input type="checkbox" name="screening_pcos" value="1" data-screening="pcos">
+            <span class="screening-card">
+                <span class="screening-emoji">🌸</span>
+                <span>
+                    <strong>PCOS-related risk</strong>
+                    <span>Cycle and common symptom screening</span>
+                </span>
+            </span>
+        </label>
+
+        <label class="screening-choice">
+            <input type="checkbox" name="screening_diabetes" value="1" data-screening="diabetes">
+            <span class="screening-card">
+                <span class="screening-emoji">🩸</span>
+                <span>
+                    <strong>Diabetes risk</strong>
+                    <span>Blood sugar and related measurements</span>
+                </span>
+            </span>
+        </label>
+
+        <label class="screening-choice">
+            <input type="checkbox" name="screening_anemia" value="1" data-screening="anemia">
+            <span class="screening-card">
+                <span class="screening-emoji">❤️</span>
+                <span>
+                    <strong>Anemia risk</strong>
+                    <span>Hemoglobin and common symptoms</span>
+                </span>
+            </span>
+        </label>
+
+        <label class="screening-choice">
+            <input type="checkbox" name="screening_thyroid" value="1" data-screening="thyroid">
+            <span class="screening-card">
+                <span class="screening-emoji">🦋</span>
+                <span>
+                    <strong>Thyroid-related risk</strong>
+                    <span>Weight and common symptom screening</span>
+                </span>
+            </span>
+        </label>
+
+    </div>
+
+    <div class="screening-helper">
+        💡 You can choose one or more. FemCare AI will not ask you for the other disease-specific measurements.
+        <span class="required-note">Select at least one area to continue.</span>
+    </div>
+
+    <div style="margin-top:18px;padding:16px 18px;border-radius:18px;background:#f6fbf3;border:1px solid #dcebd8;">
+        <label style="display:flex;align-items:flex-start;gap:12px;cursor:pointer;">
+            <input type="checkbox" name="sattvic_enabled" value="1" style="margin-top:4px;">
+            <span style="flex:1;">
+                <strong style="color:#4f7048;font-size:12px;">🌿 Start Sattvic Wellness & Weight Management</strong>
+                <span style="display:block;margin-top:5px;color:#817681;font-size:9px;line-height:1.6;">
+                    Optional lifestyle pathway with mindful meals, hydration, movement and daily wellness habits.
+                </span>
+                <a href="{{ url_for('sattvic') }}" style="display:inline-block;margin-top:9px;color:#5f8757;font-size:10px;font-weight:600;text-decoration:none;">
+                    Open Sattvic Wellness →
+                </a>
+            </span>
+        </label>
+    </div>
+
+</section>
+
+
+<!-- =====================================================
+     FOOD PREFERENCES & ALLERGIES
+===================================================== -->
+
+<section class="section" style="margin-top:23px;">
+
+    <div class="section-header">
+
+        <div class="section-icon" style="background:#eaf7ee;">
+            🥗
+        </div>
+
+        <div>
+            <h2>Food Preferences & Allergies</h2>
+            <p>Help us make food suggestions more relevant to you.</p>
+        </div>
+
+    </div>
+
+    <div class="form-grid">
+
+        <div class="field">
+            <label>Dietary Preference</label>
+            <span class="help">Choose the type of diet you normally follow.</span>
+
+            <select name="diet_preference" class="input" required>
+                <option value="Vegetarian">Vegetarian</option>
+                <option value="Vegan">Vegan</option>
+                <option value="Eggetarian">Eggetarian</option>
+                <option value="Non-vegetarian">Non-vegetarian</option>
+            </select>
+        </div>
+
+        <div class="field">
+            <label>Foods I Avoid</label>
+            <span class="help">Optional: enter foods you dislike or avoid, separated by commas.</span>
+
+            <input
+                type="text"
+                name="food_dislikes"
+                class="input"
+                placeholder="e.g. mushrooms, paneer"
+            >
+        </div>
+
+        <div class="field" style="grid-column:1 / -1;">
+            <label>🚫 Food Allergies & Safety</label>
+            <span class="help">
+                Select any known food allergies. FemCare AI will use this information when preparing your personalized nutrition plan.
+                Allergy information is provided by you and is not medically verified.
+            </span>
+
+            <div class="yes-no" style="flex-wrap:wrap;">
+
+                <input type="checkbox" name="allergies" value="nuts" id="allergyNuts">
+                <label class="choice" for="allergyNuts">🥜 Nuts</label>
+
+                <input type="checkbox" name="allergies" value="peanuts" id="allergyPeanuts">
+                <label class="choice" for="allergyPeanuts">🥜 Peanuts</label>
+
+                <input type="checkbox" name="allergies" value="dairy" id="allergyDairy">
+                <label class="choice" for="allergyDairy">🥛 Dairy</label>
+
+                <input type="checkbox" name="allergies" value="gluten" id="allergyGluten">
+                <label class="choice" for="allergyGluten">🌾 Gluten</label>
+
+                <input type="checkbox" name="allergies" value="soy" id="allergySoy">
+                <label class="choice" for="allergySoy">🫘 Soy</label>
+
+                <input type="checkbox" name="allergies" value="sesame" id="allergySesame">
+                <label class="choice" for="allergySesame">🌱 Sesame</label>
+
+                <input type="checkbox" name="allergies" value="seeds" id="allergySeeds">
+                <label class="choice" for="allergySeeds">🌻 Seeds</label>
+
+                <input type="checkbox" name="allergies" value="none" id="allergyNone">
+                <label class="choice" for="allergyNone">✓ No known allergies</label>
+
+            </div>
+
+            <div style="margin-top:10px;">
+                <input
+                    type="text"
+                    name="allergy_other"
+                    class="input"
+                    placeholder="Other allergy (optional), e.g. chickpeas"
+                >
+            </div>
+        </div>
+
+    </div>
+
+</section>
+
+
+<!-- =====================================================
+     DIABETES
+===================================================== -->
+
+<section class="section diabetes screening-section is-hidden" id="diabetesSection">
+
+
+    <div class="section-header">
+
+
+        <div class="section-icon">
+            🩸
+        </div>
+
+
+        <div>
+
+            <h2>
+                Diabetes Assessment
+            </h2>
+
+
+            <p>
+                Simple Yes/No risk questions — no medical measurements required.
+            </p>
+
+        </div>
+
+
+    </div>
+
+
+
+    <div class="form-grid">
+
+
+        <!-- High Blood Sugar -->
+
+        <div class="field">
+            <label>High Blood Sugar History</label>
+            <span class="help">Have you ever been told that your blood sugar was higher than normal?</span>
+            <div class="yes-no">
+                <input type="radio" name="diabetes_high_glucose" value="0" id="diabetesGlucoseNo" required>
+                <label class="choice" for="diabetesGlucoseNo">No</label>
+                <input type="radio" name="diabetes_high_glucose" value="1" id="diabetesGlucoseYes">
+                <label class="choice" for="diabetesGlucoseYes">Yes</label>
+            </div>
+        </div>
+
+        <!-- High Blood Pressure -->
+
+        <div class="field">
+            <label>High Blood Pressure History</label>
+            <span class="help">Have you ever been told that you have high blood pressure?</span>
+            <div class="yes-no">
+                <input type="radio" name="diabetes_high_bp" value="0" id="diabetesBpNo" required>
+                <label class="choice" for="diabetesBpNo">No</label>
+                <input type="radio" name="diabetes_high_bp" value="1" id="diabetesBpYes">
+                <label class="choice" for="diabetesBpYes">Yes</label>
+            </div>
+        </div>
+
+        <!-- High Insulin -->
+
+        <div class="field">
+            <label>High Insulin History</label>
+            <span class="help">Have you ever been told that your insulin level was high?</span>
+            <div class="yes-no">
+                <input type="radio" name="diabetes_high_insulin" value="0" id="diabetesInsulinNo" required>
+                <label class="choice" for="diabetesInsulinNo">No</label>
+                <input type="radio" name="diabetes_high_insulin" value="1" id="diabetesInsulinYes">
+                <label class="choice" for="diabetesInsulinYes">Yes</label>
+            </div>
+        </div>
+
+        <!-- Pregnancy History -->
+
+        <div class="field">
+            <label>Pregnancy History</label>
+            <span class="help">Have you had one or more pregnancies?</span>
+            <div class="yes-no">
+                <input type="radio" name="diabetes_pregnancy_history" value="0" id="diabetesPregnancyNo" required>
+                <label class="choice" for="diabetesPregnancyNo">No</label>
+                <input type="radio" name="diabetes_pregnancy_history" value="1" id="diabetesPregnancyYes">
+                <label class="choice" for="diabetesPregnancyYes">Yes</label>
+            </div>
+        </div>
+
+        <div class="field" style="grid-column:1 / -1;">
+            <label>Automatic risk factors</label>
+            <span class="help">BMI is calculated automatically from your height and weight above, and age is already available to the model. You do not need to enter either again.</span>
+        </div>
+
+    </div>
+
+</section>
+
+
+
+<!-- =====================================================
+     PCOS
+===================================================== -->
+
+<section class="section pcos screening-section is-hidden" id="pcosSection">
+
+
+    <div class="section-header">
+
+
+        <div class="section-icon">
+            🌸
+        </div>
+
+
+        <div>
+
+            <h2>
+                PCOS Assessment
+            </h2>
+
+
+            <p>
+                Information about your cycle and related symptoms.
+            </p>
+
+        </div>
+
+
+    </div>
+
+
+
+    <div class="form-grid">
+
+
+        <!-- Weight -->
+
+        <div class="field">
+
+            <label>
+                Weight
+            </label>
+
+            <span class="help">
+                Enter weight in kg. Example: 60
+            </span>
+
+            <input
+                type="number"
+                name="weight"
+                id="weight"
+                class="input"
+                min="1"
+                step="0.1"
+                placeholder="e.g. 60"
+            >
+
+        </div>
+
+
+
+        <!-- Cycle -->
+
+        <div class="field">
+
+            <label>
+                Menstrual Cycle Length
+            </label>
+
+            <span class="help">
+                Average cycle length in days. Example: 28
+            </span>
+
+            <input
+                type="number"
+                name="cycle_length"
+                class="input"
+                min="1"
+                placeholder="e.g. 28"
+            >
+
+        </div>
+
+
+
+        <!-- Hair -->
+
+        <div class="field">
+
+            <label>
+                Unusual Hair Growth
+            </label>
+
+            <span class="help">
+                Do you experience unusual facial or body hair growth?
+            </span>
+
+
+            <div class="yes-no">
+
+
+                <input
+                    type="radio"
+                    name="hair_growth"
+                    value="0"
+                    id="hairGrowthNo"
+                    required
+                >
+
+                <label
+                    class="choice"
+                    for="hairGrowthNo"
+                >
+                    No
+                </label>
+
+
+                <input
+                    type="radio"
+                    name="hair_growth"
+                    value="1"
+                    id="hairGrowthYes"
+                >
+
+                <label
+                    class="choice"
+                    for="hairGrowthYes"
+                >
+                    Yes
+                </label>
+
+
+            </div>
+
+        </div>
+
+
+
+        <!-- Skin Darkening -->
+
+        <div class="field">
+
+            <label>
+                Skin Darkening
+            </label>
+
+            <span class="help">
+                Do you notice unusual darkening of the skin?
+            </span>
+
+
+            <div class="yes-no">
+
+
+                <input
+                    type="radio"
+                    name="skin_darkening"
+                    value="0"
+                    id="skinDarkeningNo"
+                    required
+                >
+
+                <label
+                    class="choice"
+                    for="skinDarkeningNo"
+                >
+                    No
+                </label>
+
+
+                <input
+                    type="radio"
+                    name="skin_darkening"
+                    value="1"
+                    id="skinDarkeningYes"
+                >
+
+                <label
+                    class="choice"
+                    for="skinDarkeningYes"
+                >
+                    Yes
+                </label>
+
+
+            </div>
+
+        </div>
+
+
+
+        <!-- Weight Gain -->
+
+        <div class="field">
+
+            <label>
+                Unexplained Weight Gain
+            </label>
+
+            <span class="help">
+                Have you experienced unusual or unexplained weight gain?
+            </span>
+
+
+            <div class="yes-no">
+
+
+                <input
+                    type="radio"
+                    name="weight_gain"
+                    value="0"
+                    id="weightGainNo"
+                    required
+                >
+
+                <label
+                    class="choice"
+                    for="weightGainNo"
+                >
+                    No
+                </label>
+
+
+                <input
+                    type="radio"
+                    name="weight_gain"
+                    value="1"
+                    id="weightGainYes"
+                >
+
+                <label
+                    class="choice"
+                    for="weightGainYes"
+                >
+                    Yes
+                </label>
+
+
+            </div>
+
+        </div>
+
+
+    </div>
+
+
+</section>
+
+
+
+<!-- =====================================================
+     ANEMIA
+===================================================== -->
+
+<section class="section anemia screening-section is-hidden" id="anemiaSection">
+
+
+    <div class="section-header">
+
+
+        <div class="section-icon">
+            🩸
+        </div>
+
+
+        <div>
+
+            <h2>
+                Anemia Assessment
+            </h2>
+
+
+            <p>
+                Hemoglobin level and common symptoms.
+            </p>
+
+        </div>
+
+
+    </div>
+
+
+
+    <div class="form-grid">
+
+
+        <!-- Hemoglobin -->
+
+        <div class="field">
+
+            <label>
+                Hemoglobin Level
+            </label>
+
+            <span class="help">
+                Enter hemoglobin in g/dL. Example: 11.5
+            </span>
+
+            <input
+                type="number"
+                name="hemoglobin"
+                class="input"
+                step="0.1"
+                min="0"
+                placeholder="e.g. 11.5"
+                required
+            >
+
+        </div>
+
+
+
+        <!-- Fatigue -->
+
+        <div class="field">
+
+            <label>
+                Fatigue
+            </label>
+
+            <span class="help">
+                Do you frequently experience unusual tiredness?
+            </span>
+
+
+            <div class="yes-no">
+
+
+                <input
+                    type="radio"
+                    name="fatigue"
+                    value="0"
+                    id="fatigueNo"
+                    required
+                >
+
+                <label
+                    class="choice"
+                    for="fatigueNo"
+                >
+                    No
+                </label>
+
+
+                <input
+                    type="radio"
+                    name="fatigue"
+                    value="1"
+                    id="fatigueYes"
+                >
+
+                <label
+                    class="choice"
+                    for="fatigueYes"
+                >
+                    Yes
+                </label>
+
+
+            </div>
+
+        </div>
+
+
+
+        <!-- Dizziness -->
+
+        <div class="field">
+
+            <label>
+                Dizziness
+            </label>
+
+            <span class="help">
+                Do you frequently experience dizziness?
+            </span>
+
+
+            <div class="yes-no">
+
+
+                <input
+                    type="radio"
+                    name="dizziness"
+                    value="0"
+                    id="dizzinessNo"
+                    required
+                >
+
+                <label
+                    class="choice"
+                    for="dizzinessNo"
+                >
+                    No
+                </label>
+
+
+                <input
+                    type="radio"
+                    name="dizziness"
+                    value="1"
+                    id="dizzinessYes"
+                >
+
+                <label
+                    class="choice"
+                    for="dizzinessYes"
+                >
+                    Yes
+                </label>
+
+
+            </div>
+
+        </div>
+
+
+
+        <!-- Pale Skin -->
+
+        <div class="field">
+
+            <label>
+                Pale Skin
+            </label>
+
+            <span class="help">
+                Do you notice unusual paleness of the skin?
+            </span>
+
+
+            <div class="yes-no">
+
+
+                <input
+                    type="radio"
+                    name="pale_skin"
+                    value="0"
+                    id="paleSkinNo"
+                    required
+                >
+
+                <label
+                    class="choice"
+                    for="paleSkinNo"
+                >
+                    No
+                </label>
+
+
+                <input
+                    type="radio"
+                    name="pale_skin"
+                    value="1"
+                    id="paleSkinYes"
+                >
+
+                <label
+                    class="choice"
+                    for="paleSkinYes"
+                >
+                    Yes
+                </label>
+
+
+            </div>
+
+        </div>
+
+
+    </div>
+
+
+</section>
+
+
+
+<!-- =====================================================
+     THYROID
+===================================================== -->
+
+<section class="section thyroid screening-section is-hidden" id="thyroidSection">
+
+
+    <div class="section-header">
+
+
+        <div class="section-icon">
+            🦋
+        </div>
+
+
+        <div>
+
+            <h2>
+                Thyroid Assessment
+            </h2>
+
+
+            <p>
+                Select the symptoms that apply to you.
+            </p>
+
+        </div>
+
+
+    </div>
+
+
+
+    <div class="form-grid">
+
+
+        <!-- Weight -->
+
+        <div class="field">
+
+            <label>
+                Weight
+            </label>
+
+            <span class="help">
+                Your weight entered above will be used for thyroid assessment.
+            </span>
+
+            <input
+                type="number"
+                name="thyroid_weight"
+                id="thyroid_weight"
+                class="input"
+                step="0.1"
+                readonly
+                required
+            >
+
+        </div>
+
+
+
+        <!-- Fatigue -->
+
+        <div class="field">
+
+            <label>
+                Fatigue
+            </label>
+
+            <span class="help">
+                Do you frequently experience fatigue or unusual tiredness?
+            </span>
+
+
+            <div class="yes-no">
+
+
+                <input
+                    type="radio"
+                    name="thyroid_fatigue"
+                    value="0"
+                    id="thyroidFatigueNo"
+                    required
+                >
+
+                <label
+                    class="choice"
+                    for="thyroidFatigueNo"
+                >
+                    No
+                </label>
+
+
+                <input
+                    type="radio"
+                    name="thyroid_fatigue"
+                    value="1"
+                    id="thyroidFatigueYes"
+                >
+
+                <label
+                    class="choice"
+                    for="thyroidFatigueYes"
+                >
+                    Yes
+                </label>
+
+
+            </div>
+
+        </div>
+
+
+
+        <!-- Hair Loss -->
+
+        <div class="field">
+
+            <label>
+                Hair Loss
+            </label>
+
+            <span class="help">
+                Are you experiencing noticeable hair loss?
+            </span>
+
+
+            <div class="yes-no">
+
+
+                <input
+                    type="radio"
+                    name="hair_loss"
+                    value="0"
+                    id="hairLossNo"
+                    required
+                >
+
+                <label
+                    class="choice"
+                    for="hairLossNo"
+                >
+                    No
+                </label>
+
+
+                <input
+                    type="radio"
+                    name="hair_loss"
+                    value="1"
+                    id="hairLossYes"
+                >
+
+                <label
+                    class="choice"
+                    for="hairLossYes"
+                >
+                    Yes
+                </label>
+
+
+            </div>
+
+        </div>
+
+
+
+        <!-- Mood Swings -->
+
+        <div class="field">
+
+            <label>
+                Mood Swings
+            </label>
+
+            <span class="help">
+                Do you frequently experience mood changes or mood swings?
+            </span>
+
+
+            <div class="yes-no">
+
+
+                <input
+                    type="radio"
+                    name="mood_swings"
+                    value="0"
+                    id="moodSwingsNo"
+                    required
+                >
+
+                <label
+                    class="choice"
+                    for="moodSwingsNo"
+                >
+                    No
+                </label>
+
+
+                <input
+                    type="radio"
+                    name="mood_swings"
+                    value="1"
+                    id="moodSwingsYes"
+                >
+
+                <label
+                    class="choice"
+                    for="moodSwingsYes"
+                >
+                    Yes
+                </label>
+
+
+            </div>
+
+        </div>
+
+
+    </div>
+
+
+</section>
+
+
+
+<!-- =========================
+     SUBMIT
+========================= -->
+
+<div class="submit-area">
+
+
+    <button
+        type="submit"
+        class="predict-button"
+    >
+
+        ✨
+        Get My Health Insights
+
+    </button>
+
+
+    <p class="submit-text">
+
+        Your responses are processed by the FemCare AI prediction models.
+
+    </p>
+
+
+</div>
+
+
+</form>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const form = document.getElementById("healthForm");
+
+    const screeningInputs =
+        document.querySelectorAll("[data-screening]");
+
+    const sections = {
+        diabetes: document.getElementById("diabetesSection"),
+        pcos: document.getElementById("pcosSection"),
+        anemia: document.getElementById("anemiaSection"),
+        thyroid: document.getElementById("thyroidSection")
+    };
+
+    const basicAge =
+        document.querySelector('[name="basic_age"]');
+
+    const basicWeight =
+        document.getElementById("basicWeight");
+
+    const basicHeight =
+        document.querySelector('[name="height_cm"]');
+
+    const basicBMI =
+        document.getElementById("basicBMI");
+
+    const basicCycle =
+        document.querySelector('[name="basic_cycle_length"]');
+
+    const sharedNames = [
+        "age",
+        "weight",
+        "cycle_length"
+    ];
+
+    function updateBMI() {
+        const height = parseFloat(basicHeight.value);
+        const weight = parseFloat(basicWeight.value);
+
+        if (height > 0 && weight > 0) {
+            const bmi = weight / Math.pow(height / 100, 2);
+            basicBMI.value = bmi.toFixed(1);
+        } else {
+            basicBMI.value = "";
+        }
+    }
+
+    function syncSharedFields(section) {
+
+        const age = section.querySelector('[name="age"]');
+        const weight = section.querySelector('[name="weight"]');
+        const cycle = section.querySelector('[name="cycle_length"]');
+
+        if (age) age.value = basicAge.value;
+        if (weight) weight.value = basicWeight.value;
+        if (cycle) cycle.value = basicCycle.value;
+
+        const thyroidWeight =
+            section.querySelector('[name="thyroid_weight"]');
+
+        if (thyroidWeight) {
+            thyroidWeight.value = basicWeight.value;
+        }
+    }
+
+    function setSectionState(type, enabled) {
+
+        const section = sections[type];
+
+        if (!section) return;
+
+        section.classList.toggle("is-hidden", !enabled);
+
+        const controls =
+            section.querySelectorAll("input, select, textarea");
+
+        controls.forEach(function (control) {
+
+            const isShared =
+                sharedNames.includes(control.name);
+
+            if (isShared) {
+                control.disabled = true;
+                control.required = false;
+                return;
+            }
+
+            control.disabled = !enabled;
+
+            if (enabled) {
+                if (control.dataset.originalRequired === "true") {
+                    control.required = true;
+                }
+            } else {
+                control.required = false;
+            }
+        });
+
+        syncSharedFields(section);
+
+        if (type === "thyroid") {
+            const thyroidWeight =
+                section.querySelector('[name="thyroid_weight"]');
+
+            if (thyroidWeight) {
+                thyroidWeight.disabled = !enabled;
+                thyroidWeight.required = enabled;
+                thyroidWeight.value = basicWeight.value;
+            }
+        }
+    }
+
+    // Remember which disease fields were originally required.
+    document
+        .querySelectorAll(".screening-section input, .screening-section select")
+        .forEach(function (control) {
+            control.dataset.originalRequired =
+                control.required ? "true" : "false";
+        });
+
+    screeningInputs.forEach(function (input) {
+
+        input.addEventListener("change", function () {
+
+            setSectionState(
+                this.dataset.screening,
+                this.checked
+            );
+
+        });
+
+    });
+
+    // Keep the hidden shared model fields synchronized.
+    [basicAge, basicHeight, basicWeight, basicCycle].forEach(function (input) {
+
+        input.addEventListener("input", function () {
+
+            updateBMI();
+
+            Object.keys(sections).forEach(function (type) {
+                syncSharedFields(sections[type]);
+            });
+
+        });
+
+    });
+
+    // Calculate BMI immediately and whenever height/weight changes.
+    updateBMI();
+
+    // Initial state: all disease sections are hidden.
+    Object.keys(sections).forEach(function (type) {
+        setSectionState(type, false);
+    });
+
+    // Allergy "none" logic.
+    const allergyBoxes =
+        document.querySelectorAll('input[name="allergies"]');
+
+    const noneBox =
+        document.getElementById("allergyNone");
+
+    allergyBoxes.forEach(function (box) {
+
+        box.addEventListener("change", function () {
+
+            if (this === noneBox && this.checked) {
+
+                allergyBoxes.forEach(function (other) {
+
+                    if (other !== noneBox) {
+                        other.checked = false;
+                    }
+
+                });
+
+            } else if (this !== noneBox && this.checked) {
+
+                noneBox.checked = false;
+
+            }
+
+        });
+
+    });
+
+    form.addEventListener("submit", function (event) {
+
+        const selected =
+            Array.from(screeningInputs)
+                .some(function (input) {
+                    return input.checked;
+                });
+
+        if (!selected) {
+
+            event.preventDefault();
+
+            alert(
+                "Please select at least one health area to check."
+            );
+
+            document
+                .querySelector(".screening-box")
+                .scrollIntoView({
+                    behavior: "smooth",
+                    block: "center"
+                });
+
+            return;
+        }
+
+        Object.keys(sections).forEach(function (type) {
+
+            if (!sections[type].classList.contains("is-hidden")) {
+                syncSharedFields(sections[type]);
+            }
+
+        });
+
+    });
+
+});
+</script>
+
+
+
+
+<footer>
+
+    🌸 <strong>FemCare AI</strong>
+
+    <br>
+
+    Your personalized women's wellness companion 🌿
+
+</footer>
+
+
+</main>
+
+
+
+<!-- =====================================================
+     COPY WEIGHT TO THYROID
+===================================================== -->
+
+
+
+
+</body>
+
+</html>
