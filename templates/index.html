@@ -1293,6 +1293,17 @@
             </span>
         </label>
 
+        <label class="screening-choice">
+            <input type="checkbox" name="screening_endometriosis" value="1" data-screening="endometriosis">
+            <span class="screening-card">
+                <span class="screening-emoji">🌺</span>
+                <span>
+                    <strong>Endometriosis</strong>
+                    <span>Pelvic and menstrual symptoms (adult research model)</span>
+                </span>
+            </span>
+        </label>
+
     </div>
 
     <div class="screening-helper">
@@ -2217,6 +2228,32 @@
 
 
 
+<!-- ENDOMETRIOSIS -->
+<section class="section thyroid screening-section is-hidden" id="endometriosisSection">
+    <div class="section-header">
+        <div class="section-icon">🌺</div>
+        <div>
+            <h2>Endometriosis Assessment</h2>
+            <p>For adults aged 18+. Answer based on symptoms during the past month.</p>
+        </div>
+    </div>
+    <p class="screening-helper">Academic research demonstration only. This model is not clinically validated and cannot diagnose or rule out endometriosis.</p>
+    <div class="form-grid">
+        {% for field, label, _ in endometriosis_features %}
+        <div class="field">
+            <label>{{ label }}</label>
+            <span class="help">Did you experience this in the past month?</span>
+            <div class="yes-no">
+                <input type="radio" name="{{ field }}" value="0" id="{{ field }}_no" required>
+                <label class="choice" for="{{ field }}_no">No</label>
+                <input type="radio" name="{{ field }}" value="1" id="{{ field }}_yes">
+                <label class="choice" for="{{ field }}_yes">Yes</label>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</section>
+
 <!-- =========================
      SUBMIT
 ========================= -->
@@ -2258,7 +2295,8 @@ document.addEventListener("DOMContentLoaded", function () {
         diabetes: document.getElementById("diabetesSection"),
         pcos: document.getElementById("pcosSection"),
         anemia: document.getElementById("anemiaSection"),
-        thyroid: document.getElementById("thyroidSection")
+        thyroid: document.getElementById("thyroidSection"),
+        endometriosis: document.getElementById("endometriosisSection")
     };
 
     const basicAge =

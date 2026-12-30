@@ -73,3 +73,35 @@ Aspiring Software Developer | Python | Web Development | AI/ML
 ---
 
 If you found this project interesting, feel free to ⭐ the repository.
+
+## Fifth screening: Endometriosis (academic demonstration)
+
+The Flask assessment now includes optional endometriosis screening for adults aged 18+. Select it on the health assessment page and answer nine Yes/No questions about symptoms in the previous month. The result, dashboard and profile display the experimental classifier score. A skipped screening is stored as a blank (NULL) rather than 0%. Starting the app with `python app.py` automatically adds the new SQLite columns to an existing database without deleting rows.
+
+**This model is not clinically validated; its score is not a person's probability of having endometriosis, cannot diagnose or exclude the condition and must not be used to make clinical decisions.** Persistent or disruptive symptoms deserve a clinician's assessment regardless of the output.
+
+### Random Forest training
+
+- Dataset: [public research workbook mirror](https://github.com/TristanLecourtois/endodetect-based-on-symptoms/blob/main/data/dataset.xlsx). The workbook contains 886 binary symptom survey records (474 positive labels, 412 negative labels). These counts and symptom descriptions match [Self-report symptom-based endometriosis prediction using machine learning (Scientific Reports, 2023)](https://doi.org/10.1038/s41598-023-32761-8). The original paper provides data upon request, and the mirror's independent authorization/provenance has not been verified; no respondent records or identifiers are included in this repository.
+- Labels: reported endometriosis diagnosis versus no reported diagnosis (not medically confirmed disease absence). The survey used self-selected adult Facebook respondents. Selection and label bias limit generalization.
+- Features: menstrual pain, heavy menstrual bleeding, pelvic pain, irregular/missed periods, painful bowel movements, painful urination, fatigue, lower back pain, bloating.
+- Algorithm: 100-tree Random Forest, maximum depth 6, minimum leaf size 4, balanced class weights, random seed 42.
+- Evaluation: one approximately 80/20 stratified group split; identical full symptom patterns cannot cross partitions. Training: 709; holdout: 177. Holdout accuracy **89.83%**, balanced accuracy **90.19%**, ROC-AUC **0.9576**. Confusion matrix (actual rows, predicted columns, class order 0/1): [[78, 4], [14, 81]]. This is internal dataset evaluation only, not real-world clinical accuracy.
+- Runtime: `endometriosis_model.json` contains the trained forest's outputs for all 512 possible binary answer combinations. This exactly reproduces the model scores without pickle-version incompatibility. `endometriosis_model.py` trains and exports both JSON and a compressed scikit-learn pickle. The score is the classifier's rounded class-1 output; the higher/lower display band is based on 50% for demonstration, not a clinical threshold.
+
+To run the existing app, no additional dependency beyond its current Python packages is necessary:
+
+```powershell
+python app.py
+```
+
+To retrain, obtain the workbook from its original source with appropriate permission, then run:
+
+```powershell
+python -m pip install openpyxl
+python endometriosis_model.py path/to/dataset.xlsx
+```
+
+The new model is independent of the diabetes, PCOS, anemia and thyroid models. The Android Health Connect sync client and weekly wellness tracker remain unchanged.
+
+**Session security:** Flask uses the `FEMCARE_SECRET_KEY` environment variable if set, otherwise it generates a fresh key at startup. Existing sessions will need to log in again after restarting. Do not commit secret keys or real health databases.

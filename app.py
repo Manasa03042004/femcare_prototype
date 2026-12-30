@@ -14,9 +14,12 @@ from werkzeug.security import generate_password_hash, check_password_hash
 from werkzeug.utils import secure_filename
 from recommendation_engine import build_wellness_plan, build_personalized_meal_plan
 from recipe_data import RECIPE_BY_SLUG
+from endometriosis_model import FEATURES as ENDO_FEATURES, FEATURE_NAMES as ENDO_NAMES
+from endometriosis_model import load_scores, score_endometriosis
+import json
 
 app = Flask(__name__)
-app.secret_key = "femcare_ai_secret_key"
+app.secret_key = os.environ.get("FEMCARE_SECRET_KEY") or secrets.token_hex(32)
 app.config["SATTVIC_UPLOAD_FOLDER"] = os.path.join("static", "uploads", "sattvic")
 os.makedirs(app.config["SATTVIC_UPLOAD_FOLDER"], exist_ok=True)
 
@@ -139,6 +142,8 @@ def init_db():
         ("screening_pcos", "INTEGER", "1"),
         ("screening_anemia", "INTEGER", "1"),
         ("screening_thyroid", "INTEGER", "1"),
+        ("screening_endometriosis", "INTEGER", "0"),
+        ("endometriosis_symptoms", "TEXT", "NULL"),
         ("diet_preference", "TEXT", "'Vegetarian'"),
         ("allergies", "TEXT", "''"),
         ("food_dislikes", "TEXT", "''"),
@@ -194,6 +199,14 @@ def init_db():
             FOREIGN KEY (user_id) REFERENCES users(id)
         )
     """)
+
+    # Add nullable columns for existing databases without replacing prior scores.
+    prediction_columns = {
+        row["name"] for row in cursor.execute("PRAGMA table_info(health_predictions)")
+    }
+    for name in ("endometriosis_percentage", "endometriosis_prediction"):
+        if name not in prediction_columns:
+            cursor.execute(f"ALTER TABLE health_predictions ADD COLUMN {name} INTEGER")
 
     # -----------------------------------------------------
     # WATER
@@ -425,6 +438,7 @@ diabetes_model = load_diabetes_model()
 pcos_model = joblib.load("pcos_model.pkl")
 anemia_model = joblib.load("anemia_model.pkl")
 thyroid_model = joblib.load("thyroid_model.pkl")
+endometriosis_scores = load_scores()
 
 
 # =========================================================
@@ -845,7 +859,7 @@ def health_assessment():
 
     # The assessment can also be reopened by existing users
     # so they can update their profile or choose different screenings.
-    return render_template("index.html")
+    return render_template("index.html", endometriosis_features=ENDO_FEATURES)
 
 
 # =========================================================
@@ -864,6 +878,13 @@ def predict():
     screening_pcos = request.form.get("screening_pcos") == "1"
     screening_anemia = request.form.get("screening_anemia") == "1"
     screening_thyroid = request.form.get("screening_thyroid") == "1"
+    screening_endometriosis = request.form.get("screening_endometriosis") == "1"
+    endometriosis_answers = {}
+
+    if not any((screening_diabetes, screening_pcos, screening_anemia,
+                screening_thyroid, screening_endometriosis)):
+        flash("Please select at least one health screening.")
+        return redirect(url_for("health_assessment"))
 
     try:
         age = int(request.form["basic_age"])
@@ -873,6 +894,14 @@ def predict():
 
         if age < 13 or age > 100:
             raise ValueError("Invalid age")
+
+        if screening_endometriosis:
+            if age < 18:
+                flash("The endometriosis research model was trained on adults only. Please deselect that option to continue with other screenings.")
+                return redirect(url_for("health_assessment"))
+            endometriosis_answers = {name: int(request.form[name]) for name in ENDO_NAMES}
+            if any(value not in (0, 1) for value in endometriosis_answers.values()):
+                raise ValueError("Invalid endometriosis screening values")
 
         if height_cm < 100 or height_cm > 250:
             raise ValueError("Invalid height")
@@ -1098,6 +1127,18 @@ def predict():
             "Use a balanced diet and seek medical evaluation for thyroid symptoms."
         )
 
+    # This experimental classifier score is not a calibrated clinical risk.
+    endometriosis_percentage = None
+    endometriosis_prediction = None
+    if screening_endometriosis:
+        endometriosis_percentage = score_endometriosis(
+            endometriosis_answers, endometriosis_scores
+        )
+        endometriosis_prediction = int(endometriosis_percentage >= 50)
+        diet_suggestion.append(
+            "Endometriosis: if symptoms persist or affect daily life, consult a gynecologist regardless of the model score."
+        )
+
     if not diet_suggestion:
 
         diet_suggestion.append(
@@ -1222,6 +1263,14 @@ def predict():
         WHERE user_id=?
     """, (sattvic_enabled, session["user_id"]))
 
+    conn.execute("""
+        UPDATE health_profiles
+        SET screening_endometriosis=?, endometriosis_symptoms=?
+        WHERE user_id=?
+    """, (int(screening_endometriosis),
+          json.dumps(endometriosis_answers) if screening_endometriosis else None,
+          session["user_id"]))
+
     # -----------------------------------------------------
     # SAVE PREDICTIONS
     # -----------------------------------------------------
@@ -1262,11 +1311,19 @@ def predict():
         int(thyroid_prediction[0])
     ))
 
+    conn.execute("""
+        UPDATE health_predictions
+        SET endometriosis_percentage=?, endometriosis_prediction=?
+        WHERE user_id=?
+    """, (endometriosis_percentage, endometriosis_prediction, session["user_id"]))
+
     conn.commit()
     conn.close()
 
     return render_template(
         "result.html",
+        endometriosis_percentage=endometriosis_percentage,
+        screening_endometriosis=screening_endometriosis,
         diabetes_result=(
             f"{'⚠ High' if diabetes_prediction[0] == 1 else '✅ Low'} "
             f"Diabetes Risk ({diabetes_percentage}%)"
@@ -1518,6 +1575,7 @@ def dashboard():
         pcos_percentage=prediction["pcos_percentage"],
         anemia_percentage=prediction["anemia_percentage"],
         thyroid_percentage=prediction["thyroid_percentage"],
+        endometriosis_percentage=prediction["endometriosis_percentage"],
 
         diabetes_risk=risk_level(
             prediction["diabetes_percentage"]

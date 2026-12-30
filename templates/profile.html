@@ -1126,6 +1126,19 @@
             </div>
 
 
+            <div class="col-6 col-lg-3">
+                <div class="risk-card">
+                    <div class="risk-icon">🌺</div>
+                    <div class="risk-name">Endometriosis</div>
+                    {% if predictions and predictions["endometriosis_percentage"] is not none %}
+                        <div class="risk-percentage">{{ predictions["endometriosis_percentage"] }}%</div>
+                        <div>Research model score</div>
+                    {% else %}
+                        <div class="risk-percentage">—</div>
+                        <div>Not assessed</div>
+                    {% endif %}
+                </div>
+            </div>
         </div>
 
 
@@ -1136,6 +1149,7 @@
             These AI-generated risk estimates are for awareness
             and informational purposes only. They should not replace
             professional medical diagnosis or treatment.
+            The endometriosis score is experimental, not a calibrated disease probability.
 
         </div>
 
