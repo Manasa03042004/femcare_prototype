@@ -105,3 +105,20 @@ python endometriosis_model.py path/to/dataset.xlsx
 The new model is independent of the diabetes, PCOS, anemia and thyroid models. The Android Health Connect sync client and weekly wellness tracker remain unchanged.
 
 **Session security:** Flask uses the `FEMCARE_SECRET_KEY` environment variable if set, otherwise it generates a fresh key at startup. Existing sessions will need to log in again after restarting. Do not commit secret keys or real health databases.
+
+## Personalized diet filtering
+
+The 72-recipe library is filtered **before** the existing health-goal scoring:
+- Vegetarian: vegetarian and plant-based recipes only (no eggs, fish or meat).
+- Vegan: plant-based subset (no dairy, eggs, honey, fish or meat).
+- Eggetarian: egg-category recipes only; non-vegetarian: non-vegetarian-category recipes only, as requested. Each diet has all five meal slots when unrestricted.
+- Ten allergy options plus comma-separated custom restrictions and disliked foods are checked against the recipe name, ingredients and instructions, including recognized food aliases. Ordinary oats are conservatively excluded for gluten restrictions; nuts conservatively includes peanuts and coconut; seed restrictions include named seed spices.
+- If nothing matches, a meal slot is explicitly unavailable rather than silently substituting an unsuitable recipe. Existing saved preferences and allergies are prefilled when reopening the assessment.
+- The same restrictions apply to recipe-detail links and the optional Sattvic meal suggestions. The dashboard and Diet page count only eligible meal slots for current meal progress.
+- The app does not certify allergen-free food: ingredient labels, substitutions, unspecified ingredients and kitchen cross-contact must be checked independently. Health risk scoring cannot override dietary restrictions. Endometriosis remains an experimental classifier; it does not prescribe a therapeutic diet.
+
+Run the regression and filter tests from the project directory:
+
+```powershell
+python -m unittest discover -s tests -v
+```

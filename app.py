@@ -12,7 +12,10 @@ from functools import wraps
 from datetime import date, datetime, timedelta
 from werkzeug.security import generate_password_hash, check_password_hash
 from werkzeug.utils import secure_filename
-from recommendation_engine import build_wellness_plan, build_personalized_meal_plan
+from recommendation_engine import (
+    build_wellness_plan, build_personalized_meal_plan, recipe_allowed,
+    DIET_PREFERENCES, ALLERGY_GROUPS, _normalise_tokens
+)
 from recipe_data import RECIPE_BY_SLUG
 from endometriosis_model import FEATURES as ENDO_FEATURES, FEATURE_NAMES as ENDO_NAMES
 from endometriosis_model import load_scores, score_endometriosis
@@ -859,7 +862,21 @@ def health_assessment():
 
     # The assessment can also be reopened by existing users
     # so they can update their profile or choose different screenings.
-    return render_template("index.html", endometriosis_features=ENDO_FEATURES)
+    conn = get_db()
+    saved = conn.execute(
+        "SELECT diet_preference, allergies, food_dislikes FROM health_profiles WHERE user_id=?",
+        (session["user_id"],)
+    ).fetchone()
+    conn.close()
+    saved = dict(saved) if saved else {}
+    allergy_terms = _normalise_tokens(saved.get("allergies"))
+    return render_template(
+        "index.html", endometriosis_features=ENDO_FEATURES,
+        diet_preference=saved.get("diet_preference") or "Vegetarian",
+        food_dislikes=saved.get("food_dislikes") or "",
+        selected_allergies=allergy_terms.intersection(ALLERGY_GROUPS),
+        allergy_other=", ".join(sorted(allergy_terms - set(ALLERGY_GROUPS))),
+    )
 
 
 # =========================================================
@@ -954,21 +971,14 @@ def predict():
             "Vegetarian"
         ).strip() or "Vegetarian"
 
-        allergy_values = request.form.getlist("allergies")
-        if "none" in allergy_values:
-            allergy_values = []
+        if diet_preference not in DIET_PREFERENCES:
+            raise ValueError("Invalid dietary preference")
 
-        allergy_other = request.form.get(
-            "allergy_other",
-            ""
-        ).strip()
-
-        if allergy_other:
-            allergy_values.append(
-                f"other: {allergy_other}"
-            )
-
-        allergies = ", ".join(allergy_values)
+        # 'None' never overrides a selected known allergy. Normalize multiple
+        # custom names individually, including legacy comma-separated entries.
+        allergy_values = _normalise_tokens(", ".join(request.form.getlist("allergies")))
+        custom_values = _normalise_tokens(request.form.get("allergy_other", ""))
+        allergies = ", ".join(sorted(allergy_values | custom_values))
 
         food_dislikes = request.form.get(
             "food_dislikes",
@@ -1457,45 +1467,18 @@ def dashboard():
     # -----------------------------------------------------
     # DIET
     # -----------------------------------------------------
-    # FOUR meals:
-    # Breakfast
-    # Lunch
-    # Evening
-    # Dinner
-    # -----------------------------------------------------
-
-    meal_names = [
-        "breakfast",
-        "lunch",
-        "evening",
-        "dinner"
-    ]
-
+    meal_plan = build_personalized_meal_plan(profile, prediction)
+    meal_names = [meal["slot"] for meal in meal_plan["meals"]]
     meals_done = 0
-
     for meal in meal_names:
-
         row = conn.execute("""
-            SELECT completed
-            FROM activity_logs
-            WHERE user_id=?
-            AND log_date=?
-            AND activity_name=?
-        """, (
-            user_id,
-            today,
-            f"meal_{meal}"
-        )).fetchone()
-
+            SELECT completed FROM activity_logs
+            WHERE user_id=? AND log_date=? AND activity_name=?
+        """, (user_id, today, f"meal_{meal}")).fetchone()
         if row and row["completed"] == 1:
             meals_done += 1
-
     meal_total = len(meal_names)
-
-    meal_progress = min(
-        100,
-        int((meals_done / meal_total) * 100)
-    )
+    meal_progress = min(100, int(meals_done / meal_total * 100)) if meal_total else 0
 
     # -----------------------------------------------------
     # WELLNESS ACTIVITIES
@@ -1550,11 +1533,7 @@ def dashboard():
         ) / 5
     )
 
-    wellness_plan = build_wellness_plan(
-        profile,
-        prediction,
-        build_personalized_meal_plan(profile, prediction)
-    )
+    wellness_plan = build_wellness_plan(profile, prediction, meal_plan)
 
     conn.close()
 
@@ -1644,50 +1623,49 @@ def dashboard():
 # SATTVIC WELLNESS
 # =========================================================
 
+# Morning drinks have explicit ingredients and use the same restriction gate.
 SATTVIC_WATER = [
-    "Ajwain warm water", "Jeera warm water",
-    "Fenugreek-infused warm water", "Coriander-seed warm water",
-    "Lemon water", "Mint-infused warm water", "Plain warm water"
-]
-SATTVIC_BREAKFASTS = [
-    "Chia seed pudding with fruit", "Overnight oats with banana",
-    "Ragi porridge with fruit", "Moong dal chilla with mint chutney",
-    "Vegetable poha bowl", "Millet breakfast bowl",
-    "Oats and apple cinnamon bowl", "Fruit and chia yogurt bowl",
-    "Vegetable upma with coconut", "Besan chilla with coriander",
-    "Quinoa breakfast bowl", "Warm banana oat bowl"
-]
-SATTVIC_SNACKS = [
-    "Seasonal fruit", "Soaked almonds and fruit", "Walnuts with fruit",
-    "Roasted makhana", "Fresh coconut pieces", "Fruit bowl",
-    "Soaked raisins and fruit", "Dates with a small portion of nuts"
-]
-SATTVIC_LUNCHES = [
-    "Vegetable soup + salad + dal", "Mixed vegetable soup + sprouts salad",
-    "Moong dal + vegetable soup + salad", "Millet bowl + vegetables + dal",
-    "Lentil soup + cucumber-carrot salad", "Vegetable khichdi + salad",
-    "Ragi roti + vegetable soup + dal"
-]
-SATTVIC_EVENINGS = ["Tulsi tea", "Ginger tea", "Mint tea", "Lemon tea", "Cinnamon tea", "Green tea"]
-SATTVIC_DINNERS = [
-    "2 multigrain chapatis + dal + vegetables",
-    "2 ragi chapatis + vegetable soup + dal",
-    "Moong dal khichdi + vegetables",
-    "2 whole-wheat chapatis + mixed vegetables + dal",
-    "Millet roti + lentil soup + vegetables",
-    "2 ragi rotis + sprouts curry + vegetables"
+    ("Ajwain warm water", ["ajwain", "water"]),
+    ("Jeera warm water", ["cumin", "water"]),
+    ("Fenugreek-infused warm water", ["fenugreek", "water"]),
+    ("Coriander-seed warm water", ["coriander seeds", "water"]),
+    ("Lemon water", ["lemon", "water"]),
+    ("Mint-infused warm water", ["mint", "water"]),
+    ("Plain warm water", ["water"]),
 ]
 
-def sattvic_plan_for(day):
-    n = day.toordinal()
-    return {
-        "water": SATTVIC_WATER[day.weekday()],
-        "breakfast": SATTVIC_BREAKFASTS[n % len(SATTVIC_BREAKFASTS)],
-        "snack": SATTVIC_SNACKS[n % len(SATTVIC_SNACKS)],
-        "lunch": SATTVIC_LUNCHES[n % len(SATTVIC_LUNCHES)],
-        "evening": SATTVIC_EVENINGS[n % len(SATTVIC_EVENINGS)],
-        "dinner": SATTVIC_DINNERS[n % len(SATTVIC_DINNERS)]
-    }
+def sattvic_drinks_for(profile):
+    profile = dict(profile) if profile else {}
+    preference = profile.get("diet_preference") or "Vegetarian"
+    # Drinks are plant-based, so use the vegetarian gate irrespective of the
+    # meal-category selection, keeping all declared ingredient restrictions.
+    preference = "Vegan" if preference == "Vegan" else "Vegetarian"
+    days = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
+    choices = []
+    for day_name, (name, ingredients) in zip(days, SATTVIC_WATER):
+        recipe = {"name": name, "ingredients": ingredients, "diet_type": "Vegetarian"}
+        if recipe_allowed(recipe, preference, profile.get("allergies"), profile.get("food_dislikes")):
+            choices.append((day_name, name))
+        else:
+            choices.append((day_name, "No matching drink suggestion"))
+    return choices
+
+def sattvic_plan_for(day, profile=None, predictions=None):
+    profile = dict(profile) if profile else {}
+    unavailable = "No recipe matches your saved restrictions"
+    result = {slot: unavailable for slot in ("breakfast", "snack", "lunch", "evening", "dinner")}
+    result["water"] = sattvic_drinks_for(profile)[day.weekday()][1]
+    # This optional pathway is vegetarian. Do not override an explicit
+    # Eggetarian/non-vegetarian choice, or any allergy or food avoidance.
+    if profile.get("diet_preference", "Vegetarian") not in ("Vegetarian", "Vegan"):
+        result.update({slot: "Use your personalized Diet page for this preference" for slot in
+                       ("breakfast", "snack", "lunch", "evening", "dinner")})
+        return result
+    profile["food_dislikes"] = ", ".join(filter(None, [profile.get("food_dislikes"), "onion", "garlic", "green tea"]))
+    meal_plan = build_personalized_meal_plan(profile, predictions, day)
+    result.update({meal["slot"]: meal["name"] for meal in meal_plan["meals"]})
+    return result
+
 
 def sattvic_completion(row):
     if not row:
@@ -1705,7 +1683,8 @@ def sattvic():
     user_id = session["user_id"]
     today = date.today()
     conn = get_db()
-    profile = conn.execute("SELECT sattvic_enabled FROM health_profiles WHERE user_id=?", (user_id,)).fetchone()
+    profile = conn.execute("SELECT * FROM health_profiles WHERE user_id=?", (user_id,)).fetchone()
+    predictions = conn.execute("SELECT * FROM health_predictions WHERE user_id=?", (user_id,)).fetchone()
     log = conn.execute("SELECT * FROM sattvic_daily_logs WHERE user_id=? AND log_date=?", (user_id, today.isoformat())).fetchone()
     history = conn.execute("SELECT * FROM sattvic_daily_logs WHERE user_id=? ORDER BY log_date DESC LIMIT 7", (user_id,)).fetchall()
     conn.close()
@@ -1721,10 +1700,12 @@ def sattvic():
     return render_template(
         "sattvic.html",
         enabled=bool(profile and profile["sattvic_enabled"]),
-        plan=sattvic_plan_for(today),
+        plan=sattvic_plan_for(today, profile, predictions),
+        morning_rotation=sattvic_drinks_for(profile),
         log=log,
         progress=round(done / 8 * 100),
         completed=done,
+        total=8,
         history=history_data
     )
 
@@ -1830,8 +1811,14 @@ def diet():
     user_id = session["user_id"]
     today = today_string()
 
-    meal_names = ["breakfast", "snack", "lunch", "evening", "dinner"]
     conn = get_db()
+    profile = conn.execute("SELECT * FROM health_profiles WHERE user_id=?", (user_id,)).fetchone()
+    predictions = conn.execute("SELECT * FROM health_predictions WHERE user_id=?", (user_id,)).fetchone()
+    if profile is None:
+        conn.close()
+        return redirect(url_for("health_assessment"))
+    meal_plan = build_personalized_meal_plan(profile, predictions)
+    meal_names = [meal["slot"] for meal in meal_plan["meals"]]
 
     if request.method == "POST":
         for meal in meal_names:
@@ -1855,24 +1842,15 @@ def diet():
         WHERE user_id=? AND log_date=? AND activity_name LIKE 'meal_%'
     """, (user_id, today)).fetchall()
 
-    profile = conn.execute("""
-        SELECT * FROM health_profiles WHERE user_id=?
-    """, (user_id,)).fetchone()
-
-    predictions = conn.execute("""
-        SELECT * FROM health_predictions WHERE user_id=?
-    """, (user_id,)).fetchone()
-
     conn.close()
 
     meal_status = {row["activity_name"]: row["completed"] for row in rows}
-    meal_plan = build_personalized_meal_plan(profile, predictions)
 
     meals_done = sum(
         1 for meal in meal_names
         if meal_status.get(f"meal_{meal}", 0) == 1
     )
-    meal_progress = min(100, int((meals_done / len(meal_names)) * 100))
+    meal_progress = min(100, int((meals_done / len(meal_names)) * 100)) if meal_names else 0
 
     return render_template(
         "diet.html",
@@ -1886,7 +1864,9 @@ def diet():
         personalized_meals=meal_plan["meals"],
         nutrition_focus=meal_plan["focus"],
         risk_flags=meal_plan["risk_flags"],
-        recipe_count=meal_plan["recipe_count"]
+        recipe_count=meal_plan["recipe_count"],
+        library_count=meal_plan["library_count"],
+        unavailable_slots=meal_plan["unavailable_slots"]
     )
 
 
@@ -1902,6 +1882,15 @@ def recipe(dish_name):
 
     if recipe_data is None:
         return "Recipe not found", 404
+
+    conn = get_db()
+    profile = conn.execute("SELECT * FROM health_profiles WHERE user_id=?", (session["user_id"],)).fetchone()
+    conn.close()
+    if profile is None:
+        return redirect(url_for("health_assessment"))
+    if not recipe_allowed(recipe_data, profile["diet_preference"], profile["allergies"], profile["food_dislikes"]):
+        flash("This recipe does not match your saved food preferences or restrictions.")
+        return redirect(url_for("diet"))
 
     return render_template(
         "recipe.html",

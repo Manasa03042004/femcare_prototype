@@ -1,7 +1,7 @@
 """
 FemCare AI recipe library.
 
-Recipes are vegetarian wellness options. The recommendation engine filters
+Recipes include vegetarian, eggetarian and non-vegetarian wellness options. The recommendation engine filters
 this library using dietary preference, allergies, dislikes and wellness goals.
 Nutrition values are approximate and are for general wellness guidance only.
 """
@@ -298,6 +298,42 @@ RECIPE_LIBRARY = [
         ["protein","light","balanced"],230,15,5,2.1,
         ["Prepare a light vegetable soup.","Add beaten egg gradually while stirring.","Cook until egg is fully set and serve hot."],
         "Eggetarian"),
+    _recipe("egg_rice_vegetable_bowl","Egg and Vegetable Rice Bowl","lunch",
+        ["egg","brown rice","carrot","spinach","lemon"],
+        ["protein","balanced","high_fiber"],400,18,6,3.0,
+        ["Cook rice and vegetables.","Cook egg until fully set and slice.","Combine with rice and vegetables and finish with lemon."],
+        "Eggetarian"),
+    _recipe("egg_cucumber_bites","Egg and Cucumber Bites","evening",
+        ["egg","cucumber","tomato","lemon"],
+        ["protein","balanced"],180,12,2,1.4,
+        ["Cook egg until the white and yolk are firm.","Slice and serve with cucumber, tomato and lemon."],
+        "Eggetarian"),
+    _recipe("chicken_cucumber_bowl","Chicken and Cucumber Bowl","snack",
+        ["chicken","cucumber","carrot","lemon"],
+        ["protein","balanced"],180,20,3,1.2,
+        ["Cook chicken thoroughly to an internal temperature of 74°C.","Slice and combine with washed cucumber and carrot.","Finish with lemon."],
+        "Non-vegetarian"),
+    # Additional vegetarian variety; each allergen is explicitly declared.
+    _recipe("curd_fruit_bowl","Curd and Apple Bowl","breakfast",
+        ["plain curd","apple","cinnamon"],
+        ["balanced","protein"],210,9,4,0.8,
+        ["Wash and chop the apple.","Mix with plain curd and cinnamon.","Serve chilled."]),
+    _recipe("peanut_cucumber_chaat","Roasted Peanut Cucumber Chaat","snack",
+        ["roasted peanuts","cucumber","tomato","lemon"],
+        ["protein","fiber"],220,9,4,1.5,
+        ["Combine roasted peanuts and chopped cucumber and tomato.","Finish with lemon."]),
+    _recipe("tofu_sesame_rice_bowl","Tofu Sesame Rice Bowl","lunch",
+        ["tofu","sesame seeds","brown rice","carrot","spinach"],
+        ["protein","high_fiber","balanced"],425,20,8,3.8,
+        ["Cook brown rice and vegetables.","Cook tofu thoroughly in a hot pan.","Combine with rice and vegetables and top with sesame seeds."]),
+    _recipe("almond_papaya_bowl","Almond and Papaya Bowl","evening",
+        ["almonds","papaya","apple"],
+        ["balanced","fiber"],200,5,5,1.0,
+        ["Wash and chop the fruit.","Combine with chopped almonds."]),
+    _recipe("paneer_vegetable_rice","Paneer Vegetable Rice Bowl","dinner",
+        ["paneer","brown rice","carrot","beans","spinach"],
+        ["protein","balanced"],420,17,7,2.7,
+        ["Cook rice and vegetables.","Cook paneer in a pan until heated through.","Serve together."]),
 ]
 
 RECIPE_BY_SLUG = {recipe["slug"]: recipe for recipe in RECIPE_LIBRARY}

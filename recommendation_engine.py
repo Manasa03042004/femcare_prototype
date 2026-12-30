@@ -9,6 +9,7 @@ diagnosis or treatment.
 """
 
 from datetime import date
+import re
 from recipe_data import RECIPE_LIBRARY
 
 
@@ -29,74 +30,142 @@ def _high_risk(predictions, name):
     return prediction == 1 or percentage >= 50
 
 
+DIET_PREFERENCES = ("Vegetarian", "Vegan", "Eggetarian", "Non-vegetarian")
+
+# Conservative ingredient-based rules for the current recipe library. Packaged
+# ingredients and kitchen cross-contact cannot be verified by this application.
+ALLERGY_GROUPS = {
+    "nuts": ("almond", "walnut", "cashew", "pistachio", "hazelnut", "pecan",
+             "macadamia", "brazil nut", "pine nut", "nut", "peanut", "groundnut", "coconut"),
+    "peanuts": ("peanut", "groundnut", "moongphali"),
+    "dairy": ("milk", "paneer", "curd", "yogurt", "yoghurt", "cheese", "ghee",
+              "butter", "cream", "whey", "casein", "buttermilk", "khoya", "malai"),
+    "gluten": ("wheat", "bread", "atta", "maida", "barley", "rye", "dalia",
+               "spelt", "semolina", "suji", "sooji", "oat", "oats", "oat milk"),
+    "soy": ("soy", "soya", "soybean", "tofu", "tempeh", "edamame"),
+    "sesame": ("sesame", "til", "tahini", "gingelly"),
+    "seeds": ("seed", "chia", "flax", "sunflower seed", "pumpkin seed", "sesame",
+              "til", "tahini", "cumin", "jeera", "coriander", "fenugreek", "ajwain",
+              "mustard", "spices"),
+    "eggs": ("egg", "albumen", "mayonnaise"),
+    "fish": ("fish", "salmon", "tuna", "cod", "sardine", "anchovy"),
+    "shellfish": ("shellfish", "shrimp", "prawn", "crab", "lobster", "oyster", "mussel"),
+}
+
+FOOD_ALIASES = {
+    "chickpea": ("chickpea", "chana", "garbanzo", "besan", "gram flour"),
+    "moong dal": ("moong", "mung", "green gram"),
+    "toor dal": ("toor dal", "tur dal", "arhar", "pigeon pea"),
+    "rajma": ("rajma", "kidney bean"),
+    "lentils": ("lentil", "dal", "dhal"),
+    "rice": ("rice", "poha", "rice flour"),
+    "ragi": ("ragi", "finger millet"),
+    "coriander": ("coriander", "cilantro", "dhania"),
+    "cumin": ("cumin", "jeera"),
+    "coconut": ("coconut", "nariyal"),
+    "egg": ("egg", "eggs", "albumen"),
+    "chicken": ("chicken", "poultry"),
+    "wheat": ("wheat", "atta", "maida", "dalia", "bread", "chapati", "roti", "semolina", "suji"),
+    "peanut": ("peanut", "groundnut", "moongphali"),
+}
+GROUP_ALIASES = {
+    "tree nut": "nuts", "tree nuts": "nuts", "nut": "nuts",
+    "peanut": "peanuts", "groundnut": "peanuts",
+    "milk": "dairy", "milk protein": "dairy", "dairy products": "dairy",
+    "gluten free": "gluten", "wheat allergy": "gluten",
+    "soybean": "soy", "soya": "soy", "seed": "seeds",
+    "egg": "eggs", "fish allergy": "fish",
+    "seafood": "seafood", "shell fish": "shellfish",
+}
+PLANT_MILK = (
+    "oat milk", "coconut milk", "soy milk", "soya milk", "almond milk",
+    "rice milk", "cashew milk", "plant milk",
+)
+
+
+def normalise_food(value):
+    return re.sub(r"[^a-z0-9]+", " ", str(value or "").lower()).strip()
+
+
 def _normalise_tokens(value):
     return {
-        token.strip().lower()
-        for token in str(value or "").replace(";", ",").split(",")
-        if token.strip()
-    }
+        normalise_food(re.sub(r"^\s*other\s*:\s*", "", token, flags=re.I))
+        for token in re.split(r"[,;\n/]|\s+and\s+", str(value or ""), flags=re.I)
+        if normalise_food(re.sub(r"^\s*other\s*:\s*", "", token, flags=re.I))
+    } - {"none", "no known allergies"}
+
+
+def _contains(text, words):
+    # Match complete terms with basic plural handling rather than arbitrary
+    # substrings (e.g. "egg" must not match "eggplant").
+    for word in words:
+        word = normalise_food(word)
+        if not word:
+            continue
+        pattern = r"(?<![a-z0-9])" + re.escape(word) + r"(?:s|es)?(?![a-z0-9])"
+        if re.search(pattern, text):
+            return True
+    return False
+
+
+def _recipe_text(recipe):
+    # The name/steps may mention a food omitted from an ingredient list.
+    return " ".join(normalise_food(value) for value in (
+        [recipe.get("name", "")] + recipe.get("ingredients", []) + recipe.get("steps", [])
+    ))
+
+
+def _dairy_text(text):
+    for phrase in PLANT_MILK:
+        text = re.sub(r"\b" + re.escape(phrase) + r"\b", " ", text)
+    # Cooking descriptions such as "creamy" do not imply dairy.
+    return text
+
+
+def _restriction_matches(text, term):
+    group = GROUP_ALIASES.get(term, term)
+    if group == "seafood":
+        return _contains(text, ALLERGY_GROUPS["fish"] + ALLERGY_GROUPS["shellfish"])
+    if group in ALLERGY_GROUPS:
+        return _contains(_dairy_text(text) if group == "dairy" else text, ALLERGY_GROUPS[group])
+    for words in FOOD_ALIASES.values():
+        if any(term in {normalise_food(alias), normalise_food(alias) + "s", normalise_food(alias) + "es"} for alias in words):
+            return _contains(text, words)
+    return _contains(text, (term,))
+
+
+def recipe_allowed(recipe, preference, allergies="", dislikes=""):
+    """One gate for every personalized meal and recipe detail route.
+
+    Preference is a hard constraint, not a scoring preference. For exact
+    Eggetarian/non-vegetarian requests use recipes in that category only.
+    Vegan is the plant-based subset of the vegetarian recipe library.
+    """
+    preference = str(preference or "Vegetarian").strip().lower()
+    category = str(recipe.get("diet_type", "")).strip().lower()
+    text = _recipe_text(recipe)
+    if preference == "vegan":
+        if category not in {"vegetarian", "vegan"}:
+            return False
+        if _restriction_matches(text, "dairy") or _restriction_matches(text, "eggs") or _contains(text, ("honey", "gelatin", "chicken", "poultry", "meat", "beef", "pork", "mutton", "fish", "shellfish")) or _restriction_matches(text, "fish") or _restriction_matches(text, "shellfish"):
+            return False
+    elif preference == "vegetarian":
+        if category not in {"vegetarian", "vegan"}:
+            return False
+        if _restriction_matches(text, "eggs") or _restriction_matches(text, "fish") or _restriction_matches(text, "shellfish") or _contains(text, ("chicken", "poultry", "meat", "beef", "pork", "mutton", "gelatin")):
+            return False
+    elif preference in {"eggetarian", "non-vegetarian"}:
+        if category != preference:
+            return False
+    else:
+        return False
+
+    return not any(_restriction_matches(text, term) for term in
+                   _normalise_tokens(allergies) | _normalise_tokens(dislikes))
 
 
 def _food_is_blocked(recipe, preference, allergies, dislikes):
-    """
-    Return True when a recipe violates a saved dietary restriction.
-
-    Allergy filtering is intentionally performed BEFORE recommendation
-    scoring so an excluded food can never win the recommendation.
-    """
-    ingredients = " ".join(recipe.get("ingredients", [])).lower()
-    allergy_text = str(allergies or "").lower()
-
-    allergy_groups = {
-        "nuts": ["almond", "walnut", "cashew", "pistachio", "hazelnut", "nut"],
-        "peanuts": ["peanut", "groundnut"],
-        "dairy": ["milk", "paneer", "curd", "yogurt", "yoghurt", "cheese", "ghee", "butter", "cream"],
-        "gluten": ["wheat", "bread", "atta", "maida", "barley", "rye", "dalia", "broken wheat"],
-        "soy": ["soy", "tofu", "soya"],
-        "sesame": ["sesame", "til"],
-        "seeds": ["seed", "chia", "flax", "sunflower", "pumpkin"],
-    }
-
-    selected_allergies = _normalise_tokens(allergy_text)
-
-    for allergy, words in allergy_groups.items():
-        if allergy in selected_allergies and any(word in ingredients for word in words):
-            return True
-
-    preference_lower = str(preference or "Vegetarian").strip().lower()
-    recipe_diet = str(recipe.get("diet_type", "Vegetarian")).strip().lower()
-
-    # Dietary preference is a hard filter before health scoring.
-    if preference_lower == "vegetarian" and recipe_diet != "vegetarian":
-        return True
-
-    if preference_lower == "vegan":
-        if recipe_diet != "vegetarian":
-            return True
-    elif preference_lower == "eggetarian":
-        if recipe_diet not in {"vegetarian", "eggetarian"}:
-            return True
-
-    if "vegan" in preference_lower:
-        if any(word in ingredients for word in [
-            "milk", "paneer", "curd", "yogurt", "yoghurt",
-            "cheese", "ghee", "butter", "cream"
-        ]):
-            return True
-
-    # User-entered custom allergy such as other: coconut
-    for part in allergy_text.split(","):
-        part = part.strip()
-        if part.startswith("other:"):
-            custom = part.replace("other:", "", 1).strip()
-            if custom and custom in ingredients:
-                return True
-
-    for dislike in _normalise_tokens(dislikes):
-        if dislike and dislike in ingredients:
-            return True
-
-    return False
+    return not recipe_allowed(recipe, preference, allergies, dislikes)
 
 
 def _risk_flags(predictions):
@@ -111,19 +180,6 @@ def _risk_flags(predictions):
 def _recipe_score(recipe, flags, preference="Vegetarian"):
     tags = set(recipe.get("tags", []))
     score = 0
-    preference_lower = str(preference or "Vegetarian").strip().lower()
-    recipe_diet = str(recipe.get("diet_type", "Vegetarian")).strip().lower()
-
-    # Make the user's dietary preference influence ranking, not only filtering.
-    # Eggetarian users can eat vegetarian food, but egg recipes receive a
-    # meaningful boost so eggs actually appear in their personalized plan.
-    if preference_lower == "eggetarian" and recipe_diet == "eggetarian":
-        score += 8
-    elif preference_lower == "non-vegetarian" and recipe_diet in {"non-vegetarian", "eggetarian"}:
-        score += 6
-    elif preference_lower == "vegan" and recipe_diet == "vegetarian":
-        score += 2
-
     # Personalised health-goal matching.
     tag_map = {
         "anemia": {"anemia", "iron_rich"},
@@ -168,6 +224,9 @@ def build_personalized_meal_plan(profile, predictions, recommendation_date=None)
     ]
 
     chosen = []
+    unavailable = []
+    eligible = [recipe for recipe in RECIPE_LIBRARY
+                if recipe_allowed(recipe, preference, allergies, dislikes)]
     day_number = (
         recommendation_date.toordinal()
         if hasattr(recommendation_date, "toordinal")
@@ -176,15 +235,14 @@ def build_personalized_meal_plan(profile, predictions, recommendation_date=None)
 
     for slot, label, time, icon in meal_slots:
         candidates = [
-            recipe for recipe in RECIPE_LIBRARY
-            if recipe.get("meal_type") == slot
-            and not _food_is_blocked(recipe, preference, allergies, dislikes)
+            recipe for recipe in eligible if recipe.get("meal_type") == slot
         ]
 
         # Never bypass allergy or dietary restrictions. If no safe recipe
         # exists for a meal slot, leave that slot empty rather than showing
         # a potentially unsuitable fallback.
         if not candidates:
+            unavailable.append(label)
             continue
 
         scored = [
@@ -232,6 +290,7 @@ def build_personalized_meal_plan(profile, predictions, recommendation_date=None)
                 "time": time,
                 "icon": icon,
                 "why": ", ".join(matched_reasons),
+                "diet_match": preference,
             })
 
     focus = []
@@ -253,7 +312,9 @@ def build_personalized_meal_plan(profile, predictions, recommendation_date=None)
         "allergies": allergies,
         "dislikes": dislikes,
         "risk_flags": flags,
-        "recipe_count": len(RECIPE_LIBRARY),
+        "recipe_count": len(eligible),
+        "library_count": len(RECIPE_LIBRARY),
+        "unavailable_slots": unavailable,
     }
 
 

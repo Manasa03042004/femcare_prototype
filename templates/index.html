@@ -1232,6 +1232,9 @@
      HEALTH SCREENING CHOICES
 ===================================================== -->
 
+{% for message in get_flashed_messages() %}
+<div class="screening-helper" role="status">{{ message }}</div>
+{% endfor %}
 <section class="screening-box">
 
     <div class="section-header" style="margin-bottom:0;">
@@ -1352,13 +1355,13 @@
 
         <div class="field">
             <label>Dietary Preference</label>
-            <span class="help">Choose the type of diet you normally follow.</span>
+            <span class="help">Only matching recipe categories will be recommended. Vegan is plant-based; Eggetarian and Non-vegetarian show their selected category.</span>
 
             <select name="diet_preference" class="input" required>
-                <option value="Vegetarian">Vegetarian</option>
-                <option value="Vegan">Vegan</option>
-                <option value="Eggetarian">Eggetarian</option>
-                <option value="Non-vegetarian">Non-vegetarian</option>
+                <option value="Vegetarian" {% if diet_preference == "Vegetarian" %}selected{% endif %}>Vegetarian</option>
+                <option value="Vegan" {% if diet_preference == "Vegan" %}selected{% endif %}>Vegan</option>
+                <option value="Eggetarian" {% if diet_preference == "Eggetarian" %}selected{% endif %}>Eggetarian</option>
+                <option value="Non-vegetarian" {% if diet_preference == "Non-vegetarian" %}selected{% endif %}>Non-vegetarian</option>
             </select>
         </div>
 
@@ -1371,6 +1374,7 @@
                 name="food_dislikes"
                 class="input"
                 placeholder="e.g. mushrooms, paneer"
+                value="{{ food_dislikes }}"
             >
         </div>
 
@@ -1378,31 +1382,40 @@
             <label>🚫 Food Allergies & Safety</label>
             <span class="help">
                 Select any known food allergies. FemCare AI will use this information when preparing your personalized nutrition plan.
-                Allergy information is provided by you and is not medically verified.
+                Known listed ingredients and common aliases are excluded. Always check labels and preparation for cross-contact; this filter cannot certify a recipe as allergen-free.
             </span>
 
             <div class="yes-no" style="flex-wrap:wrap;">
 
-                <input type="checkbox" name="allergies" value="nuts" id="allergyNuts">
+                <input type="checkbox" name="allergies" value="nuts" id="allergyNuts" {% if "nuts" in selected_allergies %}checked{% endif %}>
                 <label class="choice" for="allergyNuts">🥜 Nuts</label>
 
-                <input type="checkbox" name="allergies" value="peanuts" id="allergyPeanuts">
+                <input type="checkbox" name="allergies" value="peanuts" id="allergyPeanuts" {% if "peanuts" in selected_allergies %}checked{% endif %}>
                 <label class="choice" for="allergyPeanuts">🥜 Peanuts</label>
 
-                <input type="checkbox" name="allergies" value="dairy" id="allergyDairy">
+                <input type="checkbox" name="allergies" value="dairy" id="allergyDairy" {% if "dairy" in selected_allergies %}checked{% endif %}>
                 <label class="choice" for="allergyDairy">🥛 Dairy</label>
 
-                <input type="checkbox" name="allergies" value="gluten" id="allergyGluten">
+                <input type="checkbox" name="allergies" value="gluten" id="allergyGluten" {% if "gluten" in selected_allergies %}checked{% endif %}>
                 <label class="choice" for="allergyGluten">🌾 Gluten</label>
 
-                <input type="checkbox" name="allergies" value="soy" id="allergySoy">
+                <input type="checkbox" name="allergies" value="soy" id="allergySoy" {% if "soy" in selected_allergies %}checked{% endif %}>
                 <label class="choice" for="allergySoy">🫘 Soy</label>
 
-                <input type="checkbox" name="allergies" value="sesame" id="allergySesame">
+                <input type="checkbox" name="allergies" value="sesame" id="allergySesame" {% if "sesame" in selected_allergies %}checked{% endif %}>
                 <label class="choice" for="allergySesame">🌱 Sesame</label>
 
-                <input type="checkbox" name="allergies" value="seeds" id="allergySeeds">
+                <input type="checkbox" name="allergies" value="seeds" id="allergySeeds" {% if "seeds" in selected_allergies %}checked{% endif %}>
                 <label class="choice" for="allergySeeds">🌻 Seeds</label>
+
+                <input type="checkbox" name="allergies" value="eggs" id="allergyEggs" {% if "eggs" in selected_allergies %}checked{% endif %}>
+                <label class="choice" for="allergyEggs">🥚 Eggs</label>
+
+                <input type="checkbox" name="allergies" value="fish" id="allergyFish" {% if "fish" in selected_allergies %}checked{% endif %}>
+                <label class="choice" for="allergyFish">🐟 Fish</label>
+
+                <input type="checkbox" name="allergies" value="shellfish" id="allergyShellfish" {% if "shellfish" in selected_allergies %}checked{% endif %}>
+                <label class="choice" for="allergyShellfish">🦐 Shellfish</label>
 
                 <input type="checkbox" name="allergies" value="none" id="allergyNone">
                 <label class="choice" for="allergyNone">✓ No known allergies</label>
@@ -1414,7 +1427,8 @@
                     type="text"
                     name="allergy_other"
                     class="input"
-                    placeholder="Other allergy (optional), e.g. chickpeas"
+                    placeholder="Other allergies, separated by commas (e.g. chickpeas, coconut)"
+                    value="{{ allergy_other }}"
                 >
             </div>
         </div>
